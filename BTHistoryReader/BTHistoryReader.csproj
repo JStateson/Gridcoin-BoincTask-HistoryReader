@@ -116,6 +116,7 @@
     <Compile Include="CompareHistories.Designer.cs">
       <DependentUpon>CompareHistories.cs</DependentUpon>
     </Compile>
+    <Compile Include="performance.cs" />
     <Compile Include="Properties\Resources.Designer.cs">
       <AutoGen>True</AutoGen>
       <DesignTime>True</DesignTime>

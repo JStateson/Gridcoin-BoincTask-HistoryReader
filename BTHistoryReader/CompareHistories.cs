@@ -478,7 +478,7 @@ namespace BTHistoryReader
                                 if(bShowSummary)
                                     sTemp += "Summary: " + strLoc + " " + ncnt.ToString() + "\r\n";
                                 WUperDay = 1440 / ckpaa.dLelapsedTime.Average() * ckpaa.nConcurrent * ckpaa.nDev;
-                                TotalWUperDay += WUperDay;
+                                TotalWUperDay += WUperDay; 
                                 strSPAstats += strLoc + ":\t" + sProj + "-" + sApp + "(" + ncnt.ToString()  + ")" + strDivide(ckpaa.nConcurrent) +
                                     "\tWUPD:" +ckpaa.cpd.ToString("#####.##") + "\r\n";
                                 Totalcpd += ckpaa.cpd;

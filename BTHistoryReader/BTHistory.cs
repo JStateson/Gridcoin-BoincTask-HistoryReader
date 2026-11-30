@@ -1,10 +1,12 @@
 ﻿
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Mime;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
@@ -1368,9 +1370,48 @@ namespace BTHistoryReader
                 ThisProjectInfo.Add(cpi);
             }
             FillProjectInfo(AppName);
+            FixUnassignedGPUs();
             CountSelected();
             ShowGPUcount(ref AppName);
             InitGpuFilters(Math.Max(1, AppName.GpuReassignment.NumGPUs)); // 0 is the CPU
+        }
+
+        private void FixUnassignedGPUs()
+        {
+            bool All64 = true;
+            int bad = 0;
+            int Num64 = 0;
+            int iUnk = 0;
+            foreach(cProjectInfo cpi in ThisProjectInfo)
+            {
+                if(cpi.strCompletedTime == null)
+                {
+                    cpi.bExclude = true;
+                }
+                bool bHas64 = cpi.iDeviceUsed == 64;
+                if(bHas64) Num64++;
+                else
+                {
+                    iUnk++;
+                }
+                if (cpi.bExclude)
+                {
+                    bad++;
+                    continue;
+                }
+                All64 &= bHas64;
+            }
+            if(All64)
+            {
+                CurrentApp.nDevices = 1;
+                CurrentApp.GpuReassignment.NumGPUs = 1;
+                MaxDeviceCount = 0;
+                foreach (cProjectInfo cpi in ThisProjectInfo)
+                {
+                    cpi.iDeviceUsed = 0;
+                    cpi.bDeviceUnk = false;
+                }
+            }
         }
 
         private (List<double>, List<int>) RemoveOutliersWithIndexes(ref List<double> data, double threshold = 2)
@@ -1668,10 +1709,12 @@ namespace BTHistoryReader
 
         // history may include fewer gpu if board was removed or failed
         // want to count the gpus in the filter
-        private bool CountGPUs()
+        private bool CountGPUs(ref string sPerf)
         {
             int iLastDevice = 0; // use this if the device id is unkno
-            // get start, stop and number of devices
+                                 // get start, stop and number of devices
+            List<cSortedData> DataSorted = new List<cSortedData>();
+            sPerf = "";
             MaxDeviceCount = -1;
             GpuReassignment.clear();
             int i, j, k, n;
@@ -1704,9 +1747,9 @@ namespace BTHistoryReader
                 {
                     k = SortToInfo[k1];
                     n = ThisProjectInfo[k].iDeviceUsed;
-                    if (n == 64)  // either unknown or is really gpu 0 for single gpu systems
+                    if (n == 64 && false)  // either unknown or is really gpu 0 for single gpu systems
                     {
-                        ThisProjectInfo[k].iDeviceUsed = 0;
+                        ThisProjectInfo[k].iDeviceUsed = 0; // jys 2026 unknown was 0
                         ThisProjectInfo[k].bDeviceUnk = false;
                         CurrentApp.nDevices = 1;
                         CurrentApp.GpuReassignment.NumGPUs = 1;
@@ -1726,7 +1769,7 @@ namespace BTHistoryReader
                     {
                         int n1 = GpuReassignment.ReassignedGPU;                        
                         if(n1 < 0) // want to use the last one but may not be known
-                        {
+                        { //jys 2026 unknown
                             if (k1 == i) ThisProjectInfo[k].iDeviceUsed = 0;  // use 0 if no data available (first gpu was missing)
                             else ThisProjectInfo[k].iDeviceUsed = iLastDevice;
                             n = iLastDevice; // not using 64 anymore
@@ -1740,14 +1783,44 @@ namespace BTHistoryReader
                     GpuReassignment.AddBadGpu(n);
                     continue;
                 }
+
+                cSortedData csd = new cSortedData();
+                csd.bGood = ThisProjectInfo[k].bState;
+                csd.dElapsedTime = ThisProjectInfo[k].dElapsedTime;
+                csd.time_t_Completed = ThisProjectInfo[k].time_t_Completed;
+                DataSorted.Add(csd);
+
                 if (ThisProjectInfo[k].bDeviceUnk)
                 {
                     CurrentApp.iAssignedGPUs++;
                     NumExcluded++;
                     continue;
                 }
+
+
                 MaxDeviceCount = Math.Max(MaxDeviceCount, n);
                 GpuReassignment.AddGpu(n);
+            }
+            if(DataSorted.Count > 0)
+            {
+                MyPerformance perf = new MyPerformance(DataSorted);
+                cPerformanceData pd = perf.Calculate(5.0);
+                sPerf = $"Total work units: {pd.TotalWorkUnits:N0}\r\n" +
+           $"Good work units: {pd.GoodWorkUnits:N0}\r\n" +
+           $"Bad work units: {pd.BadWorkUnits:N0}\r\n" +
+           $"Accepted work units: {pd.AcceptedWorkUnits:N0}\r\n" +
+           $"Interruptions: {pd.Interruptions:N0}\r\n" +
+           $"Active hours: {pd.ActiveHours:F2}\r\n" +
+           $"Excluded hours: {pd.ExcludedHours:F2}\r\n" +
+           $"Work units/hour: {pd.WorkUnitsPerHour:F2}\r\n" +
+$"Average elapsed: {pd.AverageElapsedTime / 60.0:F2} min\r\n" +
+$"Standard deviation: {pd.StdDevElapsedTime / 60.0:F2} min\r\n" +
+$"Average interval: {pd.AverageInterval / 60.0:F2} min\r\n" +
+$"Median interval: {pd.MedianInterval / 60.0:F2} min\r\n" +
+                $"Actual work units/hour: {pd.ActualWorkUnitsPerHour:F2}\r\n" +
+$"Active percentage: {pd.ActivePercentage:F2}%\r\n" +
+$"Effective concurrency: {pd.EffectiveConcurrency:F2}\r\n" +
+$"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
             }
             if (MaxDeviceCount == -1)
             {
@@ -1816,9 +1889,11 @@ namespace BTHistoryReader
             tb_Results.Text = "";
             btnScatGpu.Enabled = true;
             CurrentApp.iAssignedGPUs = 0;   // this is recalculated based on filter and is the number reassigned
-            if (!CountGPUs()) return;
+            string sPerf = "";
+            if (!CountGPUs(ref sPerf)) return;
             if (d > 0.0)
                 tb_Results.Text += lbTimeContinunity.Text + "\r\n";
+            tb_Results.Text += sPerf + "\r\n";
             if (cbGPUcompare.Checked)
             {
                 iStart = -1;
@@ -1913,6 +1988,8 @@ namespace BTHistoryReader
             MyInfo.Dispose();
         }
 
+
+
         // find the biggest gap in the difference between completion time
         // only is idle if the elapsed time is less then the gap
         private double RunContinunityCheck()
@@ -1923,6 +2000,7 @@ namespace BTHistoryReader
             long tStop, tStart, iHoursAgo;
             double a, b, c, MaxDiff = 0.0;
             string strUnits = "";
+            
 
             iLocMaxDiff = 0;
             lb_LocMax.Text = "";

@@ -74,6 +74,13 @@ namespace BTHistoryReader
         }
     }
 
+    public class cSortedData
+    {
+        public long time_t_Completed;
+        public double dElapsedTime;
+        public bool bGood;  // if true then good
+    }
+
     public class cOutFilter
     {
         public int n;

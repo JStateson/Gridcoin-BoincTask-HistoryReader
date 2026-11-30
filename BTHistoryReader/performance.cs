@@ -1,0 +1,187 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace BTHistoryReader
+{
+
+    public class cPerformanceData
+    {
+        public int TotalWorkUnits;
+        public int GoodWorkUnits;
+        public int BadWorkUnits;
+
+        public int AcceptedWorkUnits;
+        public int Interruptions;
+
+        public double MedianInterval;
+        public double AverageInterval;
+        public double ActiveHours;
+        public double ExcludedHours;
+
+        public double WorkUnitsPerHour;
+        public double AverageElapsedTime;
+        public double StdDevElapsedTime;
+
+        public double ActualWorkUnitsPerHour =>
+    ActiveHours + ExcludedHours > 0
+        ? GoodWorkUnits / (ActiveHours + ExcludedHours)
+        : 0;
+
+        public double ActivePercentage =>
+            ActiveHours + ExcludedHours > 0
+                ? 100.0 * ActiveHours / (ActiveHours + ExcludedHours)
+                : 0;
+
+        public double EffectiveConcurrency =>
+            WorkUnitsPerHour * AverageElapsedTime / 3600.0;
+
+        public double ErrorPercentage =>
+            TotalWorkUnits > 0
+                ? 100.0 * BadWorkUnits / TotalWorkUnits
+                : 0;
+    }
+    public class MyPerformance
+    {
+        private readonly List<cSortedData> _sortedData;
+
+        public MyPerformance(List<cSortedData> sortedData)
+        {
+            _sortedData = sortedData;
+        }
+
+        public cPerformanceData Calculate(double gapMultiplier = 5.0)
+        {
+            cPerformanceData result = new cPerformanceData();
+
+            result.TotalWorkUnits = _sortedData.Count;
+
+            if (_sortedData.Count < 2)
+                return result;
+
+            // Collect positive completion intervals.
+            List<double> intervals = new List<double>();
+
+            for (int i = 1; i < _sortedData.Count; i++)
+            {
+                double gap = _sortedData[i].time_t_Completed -
+                             _sortedData[i - 1].time_t_Completed;
+
+                if (gap > 0)
+                    intervals.Add(gap);
+            }
+
+            if (intervals.Count == 0)
+                return result;
+
+            // Establish the normal interval using the median.
+            intervals.Sort();
+
+            int mid = intervals.Count / 2;
+
+            double median = intervals.Count % 2 == 0
+                ? (intervals[mid - 1] + intervals[mid]) / 2.0
+                : intervals[mid];
+
+            result.MedianInterval = median;
+
+            //double maxGap = median * gapMultiplier;
+            double averageElapsed = _sortedData
+    .Where(x => x.bGood && x.dElapsedTime > 0)
+    .Average(x => x.dElapsedTime);
+
+            double maxGap = averageElapsed * gapMultiplier;
+
+            double activeSeconds = 0;
+            double excludedSeconds = 0;
+
+            double mean = 0;
+            double m2 = 0;
+
+            int acceptedIntervals = 0;
+            int n = 0;
+
+            for (int i = 0; i < _sortedData.Count; i++)
+            {
+                cSortedData item = _sortedData[i];
+
+                if (item.bGood)
+                    result.GoodWorkUnits++;
+                else
+                    result.BadWorkUnits++;
+
+                if (i == 0)
+                    continue;
+
+                double gap = item.time_t_Completed -
+                             _sortedData[i - 1].time_t_Completed;
+
+                // Detect interruptions.
+                if (gap > maxGap)
+                {
+
+                    DateTime dt = DateTimeOffset
+    .FromUnixTimeSeconds(
+        _sortedData[i - 1].time_t_Completed)
+    .LocalDateTime;
+
+                    System.Diagnostics.Debug.WriteLine(
+                        $"{dt:yyyy-MM-dd HH:mm:ss}  " +
+                        $"Gap: {gap / 60.0:F2} minutes");
+
+                    result.Interruptions++;
+                    excludedSeconds += gap;
+                    continue;
+                }
+
+                if (gap < 0)
+                    continue;
+
+                activeSeconds += gap;
+                acceptedIntervals++;
+
+                // Include time spent on failed work units,
+                // but do not count them as successful results.
+                if (!item.bGood)
+                    continue;
+
+                result.AcceptedWorkUnits++;
+
+                // Welford's algorithm for mean and variance.
+                n++;
+
+                double delta = item.dElapsedTime - mean;
+                mean += delta / n;
+
+                double delta2 = item.dElapsedTime - mean;
+                m2 += delta * delta2;
+            }
+
+            result.ActiveHours = activeSeconds / 3600.0;
+            result.ExcludedHours = excludedSeconds / 3600.0;
+
+            if (acceptedIntervals > 0)
+            {
+                result.AverageInterval =
+                    activeSeconds / acceptedIntervals;
+            }
+
+            if (activeSeconds > 0)
+            {
+                result.WorkUnitsPerHour =
+                    result.AcceptedWorkUnits * 3600.0 /
+                    activeSeconds;
+            }
+
+            result.AverageElapsedTime = mean;
+
+            if (n > 1)
+                result.StdDevElapsedTime = Math.Sqrt(m2 / (n - 1));
+
+            return result;
+        }
+    }
+
+}
