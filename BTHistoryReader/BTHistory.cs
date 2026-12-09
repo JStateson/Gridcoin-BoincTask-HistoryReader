@@ -25,12 +25,16 @@ namespace BTHistoryReader
         public cSplitHistoryValues OneSplitLine;    // use this for processing each line in history file;
 
         private List<double> CompletionTimes;       // better to use minutes instead of seconds so change from long
-        private List<double> IdleGap;
+        private List<double> IdleGap = new List<double>();
+        private List<DateTime> binDates = new List<DateTime>();
         private List<int> GrpList;
         private double AvgGap;
         private double StdGap;
         //private bool bDoNotLoadA = true; // this is a kluge until I figure out why I cannot remove those events!!!
         //private bool bDoNotLoadP = true;
+
+        int displayBinWidth = 0;
+        int initialBinWidth = 0;
 
         cGpuReassigned GpuReassignment = new cGpuReassigned();
 
@@ -1805,6 +1809,9 @@ namespace BTHistoryReader
             {
                 MyPerformance perf = new MyPerformance(DataSorted);
                 cPerformanceData pd = perf.Calculate(5.0);
+                displayBinWidth = 0;
+                initialBinWidth = pd.GetRecommendedBinWidth(ref displayBinWidth);
+                CompletionTimes = perf.GetConcurrencyHistogram(initialBinWidth, ref AvgGap, ref StdGap, ref binDates);
                 sPerf = $"Total work units: {pd.TotalWorkUnits:N0}\r\n" +
            $"Good work units: {pd.GoodWorkUnits:N0}\r\n" +
            $"Bad work units: {pd.BadWorkUnits:N0}\r\n" +
@@ -2956,6 +2963,20 @@ yoyo@home
         private void btAppOF_Click(object sender, EventArgs e)
         {
             RunFilter();
+        }
+
+        private void btnConCurr_Click(object sender, EventArgs e)
+        {
+            RunFilter();
+            if (CompletionTimes.Count > 0)
+            {
+                IdleGap = null;
+                TPchart DrawThruput = new TPchart(ref CompletionTimes, ref IdleGap, AvgGap, StdGap, CurrentProject);
+                DrawThruput.ShowConcurrencyPlot(ref binDates, initialBinWidth, displayBinWidth);
+                DrawThruput.ShowDialog();
+                DrawThruput.Dispose();
+            }
+            else tb_Info.Text = "Probably no data for idle analysis\r\n";
         }
     }    
 }

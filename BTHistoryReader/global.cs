@@ -8,7 +8,17 @@ using System.ComponentModel;
 
 namespace BTHistoryReader
 {
-// fillowing struct is mostly filled in as history is parsed
+
+    public static class ChartSettings
+    {
+        public static readonly int[] bin_widths =
+        {
+            5, 10, 15, 30, 60, 120,
+            240, 480, 720, 1440
+        };
+    }
+
+    // fillowing struct is mostly filled in as history is parsed
     public class cProjectInfo
     {
         public string strLineNum;
@@ -73,6 +83,7 @@ namespace BTHistoryReader
             return iDeviceUsed;
         }
     }
+
 
     public class cSortedData
     {

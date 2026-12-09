@@ -52,12 +52,13 @@
             this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.labYoffset = new System.Windows.Forms.Label();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
-            this.label2 = new System.Windows.Forms.Label();
-            this.tbTotalHours = new System.Windows.Forms.TextBox();
-            this.tbCredPerSec = new System.Windows.Forms.TextBox();
-            this.label3 = new System.Windows.Forms.Label();
             this.tbCredits = new System.Windows.Forms.TextBox();
             this.label4 = new System.Windows.Forms.Label();
+            this.tbCredPerSec = new System.Windows.Forms.TextBox();
+            this.label3 = new System.Windows.Forms.Label();
+            this.tbTotalHours = new System.Windows.Forms.TextBox();
+            this.label2 = new System.Windows.Forms.Label();
+            this.cbWidth = new System.Windows.Forms.ComboBox();
             ((System.ComponentModel.ISupportInitialize)(this.chart1)).BeginInit();
             this.gboxLKBACK.SuspendLayout();
             this.gboxFilter.SuspendLayout();
@@ -312,26 +313,26 @@
             this.groupBox1.Controls.Add(this.label2);
             this.groupBox1.Location = new System.Drawing.Point(784, 25);
             this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(329, 305);
+            this.groupBox1.Size = new System.Drawing.Size(329, 178);
             this.groupBox1.TabIndex = 8;
             this.groupBox1.TabStop = false;
             this.groupBox1.Text = "Estimated Credits";
             // 
-            // label2
+            // tbCredits
             // 
-            this.label2.AutoSize = true;
-            this.label2.Location = new System.Drawing.Point(22, 37);
-            this.label2.Name = "label2";
-            this.label2.Size = new System.Drawing.Size(123, 13);
-            this.label2.TabIndex = 0;
-            this.label2.Text = "Number of hours worked";
+            this.tbCredits.Location = new System.Drawing.Point(214, 125);
+            this.tbCredits.Name = "tbCredits";
+            this.tbCredits.Size = new System.Drawing.Size(100, 20);
+            this.tbCredits.TabIndex = 5;
             // 
-            // tbTotalHours
+            // label4
             // 
-            this.tbTotalHours.Location = new System.Drawing.Point(214, 34);
-            this.tbTotalHours.Name = "tbTotalHours";
-            this.tbTotalHours.Size = new System.Drawing.Size(100, 20);
-            this.tbTotalHours.TabIndex = 1;
+            this.label4.AutoSize = true;
+            this.label4.Location = new System.Drawing.Point(22, 128);
+            this.label4.Name = "label4";
+            this.label4.Size = new System.Drawing.Size(85, 13);
+            this.label4.TabIndex = 4;
+            this.label4.Text = "Estimated Points";
             // 
             // tbCredPerSec
             // 
@@ -349,27 +350,45 @@
             this.label3.TabIndex = 2;
             this.label3.Text = "Credits per second";
             // 
-            // tbCredits
+            // tbTotalHours
             // 
-            this.tbCredits.Location = new System.Drawing.Point(214, 245);
-            this.tbCredits.Name = "tbCredits";
-            this.tbCredits.Size = new System.Drawing.Size(100, 20);
-            this.tbCredits.TabIndex = 5;
+            this.tbTotalHours.Location = new System.Drawing.Point(214, 34);
+            this.tbTotalHours.Name = "tbTotalHours";
+            this.tbTotalHours.Size = new System.Drawing.Size(100, 20);
+            this.tbTotalHours.TabIndex = 1;
             // 
-            // label4
+            // label2
             // 
-            this.label4.AutoSize = true;
-            this.label4.Location = new System.Drawing.Point(22, 248);
-            this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(85, 13);
-            this.label4.TabIndex = 4;
-            this.label4.Text = "Estimated Points";
+            this.label2.AutoSize = true;
+            this.label2.Location = new System.Drawing.Point(22, 37);
+            this.label2.Name = "label2";
+            this.label2.Size = new System.Drawing.Size(123, 13);
+            this.label2.TabIndex = 0;
+            this.label2.Text = "Number of hours worked";
+            // 
+            // cbWidth
+            // 
+            this.cbWidth.FormattingEnabled = true;
+            this.cbWidth.Items.AddRange(new object[] {
+            "15",
+            "30",
+            "60",
+            "120",
+            "240",
+            "480",
+            "1440"});
+            this.cbWidth.Location = new System.Drawing.Point(784, 231);
+            this.cbWidth.Name = "cbWidth";
+            this.cbWidth.Size = new System.Drawing.Size(83, 21);
+            this.cbWidth.TabIndex = 9;
+            this.cbWidth.SelectedIndexChanged += new System.EventHandler(this.cbWidth_SelectedIndexChanged);
             // 
             // TPchart
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(1136, 424);
+            this.Controls.Add(this.cbWidth);
             this.Controls.Add(this.groupBox1);
             this.Controls.Add(this.labYoffset);
             this.Controls.Add(this.labStartTime);
@@ -425,5 +444,6 @@
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.TextBox tbTotalHours;
         private System.Windows.Forms.Label label2;
+        private System.Windows.Forms.ComboBox cbWidth;
     }
 }

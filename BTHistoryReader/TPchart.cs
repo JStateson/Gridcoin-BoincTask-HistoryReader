@@ -9,6 +9,8 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using System.Windows.Forms.DataVisualization.Charting;
+using static BTHistoryReader.BTHistory;
+using static System.Windows.Forms.MonthCalendar;
 
 namespace BTHistoryReader
 {
@@ -29,6 +31,7 @@ namespace BTHistoryReader
         private int iSig;
         private Series sCT = new Series("CompletionTime");
         private Series sET = new Series("ElapsedTime");
+        private Series sCON = new Series("Concurrency");
         static bool bDoingHist = false;
         private long LKBhours = 24;
         private int iBinCnt = 2;   // 2 (show in spinner box) raised to power of 1 (spinner value) 
@@ -37,6 +40,10 @@ namespace BTHistoryReader
         List<double> xAxis;
         List<double> yAxis;
         private bool bDoingCredits = false;
+
+        private List<double> _originalHistogram;
+        private List<DateTime> _originalBinDates;
+        private int _originalBinWidth;
 
         private void ShowOrHideHist(bool bValue)
         {
@@ -144,6 +151,120 @@ namespace BTHistoryReader
             return ValidWork;
         }
 
+        public void ShowConcurrencyPlot(ref List<DateTime> binDates, int initialBinWidth, int displayBinWidth)
+        {
+            // plot of concurrency
+            this.Text = $"Concurrency Plot bin width: {displayBinWidth}";
+            ShowOrHideHist(true);
+            cbWidth.Items.Clear();
+            _originalBinWidth = initialBinWidth;
+            cbWidth.SelectedIndexChanged -= cbWidth_SelectedIndexChanged;
+            foreach (int width in ChartSettings.bin_widths)
+            {
+                if(width >= initialBinWidth && width % initialBinWidth == 0)    
+                    cbWidth.Items.Add(width);
+
+            }
+            sCON.ChartType = SeriesChartType.Column;
+            sCON.Color = Color.SteelBlue;
+            sCON.XValueType = ChartValueType.Double;
+            sCON.IsXValueIndexed = false;
+            sCON.IsVisibleInLegend = false;
+            sCON["PointWidth"] = "0.9";
+            _originalBinDates = new List<DateTime>(binDates);
+            chart1.Series.Add(sCON);
+            //DrawChart(ct, binDates, displayBinWidth, AvgGap, StdGap);
+            cbWidth.SelectedIndexChanged += cbWidth_SelectedIndexChanged;
+            cbWidth.SelectedItem = displayBinWidth;
+        }
+
+        private void DrawChart(
+    List<double> histogram,
+    List<DateTime> binDates,
+    int binWidthMinutes,
+    double average,
+    double stdDev)
+        {
+            sCON.Points.Clear();
+            DateTime startDate = binDates[0];
+
+            for (int i = 0; i < histogram.Count; i++)
+            {
+                double elapsedHours = i * binWidthMinutes / 60.0;
+                sCON.Points.AddXY(
+                    elapsedHours,
+                    histogram[i]);
+            }
+
+            chart1.Titles.Clear();
+
+            chart1.Titles.Add(
+                $"Effective Concurrency ({binWidthMinutes} min)");
+
+            Text = $"Average: {average:F2}   Std Dev: {stdDev:F2}";
+
+            ChartArea area = chart1.ChartAreas[0];
+
+            area.AxisX.Title = $"Elapsed hours (Start: {startDate:MM/dd/yyyy HH:mm})";
+            area.AxisX.LabelStyle.Format = "MM/dd HH:mm";
+
+            area.AxisX.Minimum = 0;
+            area.AxisX.Maximum = double.NaN;
+
+            area.AxisX.IntervalType = DateTimeIntervalType.Hours;
+
+            double totalHours = histogram.Count * binWidthMinutes / 60.0;
+
+            if (totalHours <= 3)
+                area.AxisX.Interval = 0.5;
+            else if (totalHours <= 6)
+                area.AxisX.Interval = 1;
+            else if (totalHours <= 12)
+                area.AxisX.Interval = 2;
+            else if (totalHours <= 24)
+                area.AxisX.Interval = 3;
+            else
+                area.AxisX.Interval = 6;
+
+            area.AxisY.Title = "Effective concurrency";
+            area.AxisY.Minimum = 0;
+            
+
+            // Update the horizontal average line
+            area.AxisY.StripLines.Clear();
+
+            area.AxisY.StripLines.Add(new StripLine
+            {
+                Interval = 0,
+                IntervalOffset = average,
+                StripWidth = 0,
+                BorderColor = Color.Red,
+                BorderWidth = 2,
+                BorderDashStyle = ChartDashStyle.Dash
+            });
+
+
+            area.AxisX.ScaleView.ZoomReset(0);
+            area.AxisY.ScaleView.ZoomReset(0);
+
+            area.AxisX.Minimum = double.NaN;
+            area.AxisX.Maximum = double.NaN;
+
+            area.AxisY.Minimum = 0;
+            area.AxisY.Maximum = double.NaN;
+
+            area.RecalculateAxesScale();
+
+            area.AxisX.IntervalType = DateTimeIntervalType.Hours;
+
+
+            area.AxisX.LabelStyle.IntervalType = DateTimeIntervalType.Number;
+
+            area.AxisX.LabelStyle.Format = "0.#";
+            area.AxisX.LabelStyle.Angle = 0;
+
+            chart1.Invalidate();
+        }
 
         //  microsofts neat charting program
         public TPchart(ref List<double> refCT, ref List<double> refIT, double rAvgGap, double rStdGap, string strProject)
@@ -161,6 +282,12 @@ namespace BTHistoryReader
 
             labStartTime.Visible = (AvgGap != -1);  // only for plot of idle time
             labYoffset.Visible = (AvgGap != -1);
+
+            if (refIT == null)
+            {
+                _originalHistogram = new List<double>(ct);
+                return;            
+            }
 
             if (AvgGap != -1)
             {   // plotting idle time and the first arg is in seconds, not minutes
@@ -450,6 +577,79 @@ namespace BTHistoryReader
         {
             //double dlast = chart1.ChartAreas["ChartArea1"].AxisY.Maximum;
             TryTruncate();
+        }
+
+        private List<double> RebinHistogram(
+    int newBinWidth,
+    ref List<DateTime> binDates,
+    ref double average,
+    ref double stdDev)
+        {
+            List<double> results = new List<double>();
+            binDates = new List<DateTime>();
+
+            average = 0;
+            stdDev = 0;
+
+            if (newBinWidth < _originalBinWidth ||
+                newBinWidth % _originalBinWidth != 0)
+            {
+                throw new ArgumentException("Invalid bin width");
+            }
+
+            if (_originalHistogram.Count == 0)
+                return results;
+
+            int factor = newBinWidth / _originalBinWidth;
+            long widthSeconds = newBinWidth * 60L;
+
+            // Group original bins by the new time boundaries
+            var groups = Enumerable.Range(0, _originalHistogram.Count)
+                .GroupBy(i =>
+                {
+                    long t = new DateTimeOffset(_originalBinDates[i])
+                        .ToUnixTimeSeconds();
+
+                    return t - (t % widthSeconds);
+                })
+                .OrderBy(g => g.Key);
+
+            foreach (var group in groups)
+            {
+                double sum = group.Sum(i => _originalHistogram[i]);
+
+                results.Add(sum / factor);
+
+                binDates.Add(DateTimeOffset
+                    .FromUnixTimeSeconds(group.Key).LocalDateTime);
+            }
+
+            average = results.Average();
+
+            double mean = average;
+
+            stdDev = Math.Sqrt(results.Average(
+                x => (x - mean) * (x - mean)));
+
+            return results;
+        }
+
+        private void cbWidth_SelectedIndexChanged(object sender, EventArgs e)
+        {
+
+            if (cbWidth.SelectedItem == null)
+                return;
+
+            int binWidth = Convert.ToInt32(cbWidth.SelectedItem);
+
+            double average = 0;
+            double stdDev = 0;
+            List<DateTime> binDates = null;
+
+            List<double> histogram = RebinHistogram(
+                binWidth, ref binDates, ref average, ref stdDev);
+
+            DrawChart(histogram, binDates, binWidth, average, stdDev);
         }
 
         private void nudConcur_ValueChanged(object sender, EventArgs e)

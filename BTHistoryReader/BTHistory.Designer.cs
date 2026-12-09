@@ -71,6 +71,7 @@
             this.cbShowError = new System.Windows.Forms.CheckBox();
             this.btnScatSets = new System.Windows.Forms.Button();
             this.groupBox5 = new System.Windows.Forms.GroupBox();
+            this.btnConCurr = new System.Windows.Forms.Button();
             this.tbPoints = new System.Windows.Forms.TextBox();
             this.btnPlotCredit = new System.Windows.Forms.Button();
             this.cbIdleGpu = new System.Windows.Forms.ComboBox();
@@ -636,6 +637,7 @@
             // 
             // groupBox5
             // 
+            this.groupBox5.Controls.Add(this.btnConCurr);
             this.groupBox5.Controls.Add(this.tbPoints);
             this.groupBox5.Controls.Add(this.btnPlotCredit);
             this.groupBox5.Controls.Add(this.cbIdleGpu);
@@ -647,6 +649,18 @@
             this.groupBox5.TabIndex = 21;
             this.groupBox5.TabStop = false;
             this.groupBox5.Text = "Above Selections";
+            // 
+            // btnConCurr
+            // 
+            this.btnConCurr.ForeColor = System.Drawing.SystemColors.HotTrack;
+            this.btnConCurr.Location = new System.Drawing.Point(90, 76);
+            this.btnConCurr.Name = "btnConCurr";
+            this.btnConCurr.Size = new System.Drawing.Size(75, 41);
+            this.btnConCurr.TabIndex = 30;
+            this.btnConCurr.Text = "Plot avg\r\nConcurrence";
+            this.toolTip1.SetToolTip(this.btnConCurr, "Plots completion time of items selected");
+            this.btnConCurr.UseVisualStyleBackColor = true;
+            this.btnConCurr.Click += new System.EventHandler(this.btnConCurr_Click);
             // 
             // tbPoints
             // 
@@ -1252,6 +1266,7 @@
         private System.Windows.Forms.Button btnPlotCredit;
         private System.Windows.Forms.TextBox tb_AvgCredit;
         private System.Windows.Forms.TextBox tbPoints;
+        private System.Windows.Forms.Button btnConCurr;
     }
 }
 

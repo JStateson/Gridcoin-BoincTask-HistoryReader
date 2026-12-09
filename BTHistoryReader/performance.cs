@@ -42,7 +42,36 @@ namespace BTHistoryReader
             TotalWorkUnits > 0
                 ? 100.0 * BadWorkUnits / TotalWorkUnits
                 : 0;
+
+        public int GetRecommendedBinWidth(ref int displayBinWidth)
+        {
+
+            double avgMinutes = AverageElapsedTime / 60.0;
+
+            // Select initial bin width
+            double target = avgMinutes * 2.0;
+
+            int initialWidth = ChartSettings.bin_widths
+                .Where(x => x >= target)
+                .DefaultIfEmpty(ChartSettings.bin_widths.Last())
+                .First();
+
+            // Select default display width
+            target = avgMinutes * 30.0;
+
+            displayBinWidth = ChartSettings.bin_widths
+                .Where(x => x >= target &&
+                            x >= initialWidth &&
+                            x % initialWidth == 0)
+                .DefaultIfEmpty(ChartSettings.bin_widths.Last())
+                .First();
+
+            return initialWidth;
+        }
+
     }
+
+
     public class MyPerformance
     {
         private readonly List<cSortedData> _sortedData;
@@ -50,6 +79,68 @@ namespace BTHistoryReader
         public MyPerformance(List<cSortedData> sortedData)
         {
             _sortedData = sortedData;
+        }
+
+
+        public List<double> GetConcurrencyHistogram(
+           int binWidthMinutes,
+           ref double average,
+           ref double stdDev,
+           ref List<DateTime> binDates)
+        {
+            List<double> results = new List<double>();
+            binDates = new List<DateTime>();
+
+            average = 0.0;
+            stdDev = 0.0;
+
+            if (binWidthMinutes <= 0)
+                throw new ArgumentOutOfRangeException(nameof(binWidthMinutes));
+
+            if (_sortedData == null || _sortedData.Count == 0)
+                return results;
+
+            long binWidthSeconds = binWidthMinutes * 60L;
+
+            long firstTime = _sortedData.Min(x => x.time_t_Completed);
+            long lastTime = _sortedData.Max(x => x.time_t_Completed);
+
+            long startTime = firstTime - (firstTime % binWidthSeconds);
+
+            int binCount = (int)((lastTime - startTime)
+                                 / binWidthSeconds) + 1;
+
+            double[] bins = new double[binCount];
+
+            foreach (cSortedData item in _sortedData)
+            {
+                if (!item.bGood)
+                    continue;
+
+                int index = (int)((item.time_t_Completed - startTime)
+                                  / binWidthSeconds);
+
+                bins[index] += item.dElapsedTime;
+            }
+
+            for (int i = 0; i < binCount; i++)
+            {
+                results.Add(bins[i] / binWidthSeconds);
+
+                long binTime = startTime + i * binWidthSeconds;
+
+                binDates.Add(DateTimeOffset
+                    .FromUnixTimeSeconds(binTime).LocalDateTime);
+            }
+
+            average = results.Average();
+
+            double mean = average;
+
+            stdDev = Math.Sqrt(results.Average(
+                x => (x - mean) * (x - mean)));
+
+            return results;
         }
 
         public cPerformanceData Calculate(double gapMultiplier = 5.0)
