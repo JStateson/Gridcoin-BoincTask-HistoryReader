@@ -215,16 +215,8 @@ namespace BTHistoryReader
 
             double totalHours = histogram.Count * binWidthMinutes / 60.0;
 
-            if (totalHours <= 3)
-                area.AxisX.Interval = 0.5;
-            else if (totalHours <= 6)
-                area.AxisX.Interval = 1;
-            else if (totalHours <= 12)
-                area.AxisX.Interval = 2;
-            else if (totalHours <= 24)
-                area.AxisX.Interval = 3;
-            else
-                area.AxisX.Interval = 6;
+            area.AxisX.Interval = GetXAxisInterval(totalHours);
+            area.AxisX.LabelStyle.Interval = area.AxisX.Interval;
 
             area.AxisY.Title = "Effective concurrency";
             area.AxisY.Minimum = 0;
@@ -254,6 +246,16 @@ namespace BTHistoryReader
             area.AxisY.Maximum = double.NaN;
 
             area.RecalculateAxesScale();
+
+            double binHours = binWidthMinutes / 60.0;
+
+            // Allow enough room for the first and last columns.
+            area.AxisX.Minimum = -binHours / 2.0;
+            area.AxisX.Maximum = (histogram.Count - 0.5) * binHours;
+
+            // Start the labels at zero.
+            area.AxisX.IntervalOffset = binHours / 2.0;
+            area.AxisX.LabelStyle.IntervalOffset = binHours / 2.0;
 
             area.AxisX.IntervalType = DateTimeIntervalType.Hours;
 
@@ -313,6 +315,29 @@ namespace BTHistoryReader
             lbSpinFilter.Text = "adj xAxis scale";
             DrawHist();
         }
+
+        private double GetXAxisInterval(double totalHours)
+        {
+            double[] intervals =
+            {
+        0.0833333333,  // 5 minutes
+        0.25,          // 15 minutes
+        0.5,           // 30 minutes
+        1, 2, 3, 4, 6, 8, 12,
+        24, 48, 72, 96, 168
+    };
+
+            double target = totalHours / 10.0;
+
+            foreach (double interval in intervals)
+            {
+                if (interval >= target)
+                    return interval;
+            }
+
+            return Math.Ceiling(target / 24.0) * 24.0;
+        }
+
 
         // uses linux time stuff and I wanted local to match what is displayed by the history tab in boinctasks
         private void SetStartTime(double n)
@@ -451,7 +476,7 @@ namespace BTHistoryReader
             tHours = tSecs / 3600;
             SigGap = GetSigGap();
             chart1.ChartAreas["ChartArea1"].AxisX.Maximum = (tHours == 0) ? 1 : tHours;
-            chart1.ChartAreas["ChartArea1"].AxisX.Minimum = -2;
+            chart1.ChartAreas["ChartArea1"].AxisX.Minimum = -2; // was -2
             chart1.ChartAreas["ChartArea1"].AxisX.IntervalAutoMode = IntervalAutoMode.VariableCount;
             TryTruncate();
 
