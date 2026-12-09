@@ -111,16 +111,54 @@ namespace BTHistoryReader
                                  / binWidthSeconds) + 1;
 
             double[] bins = new double[binCount];
+            /*
+                        foreach (cSortedData item in _sortedData)
+                        {
+                            //if (!item.bGood)continue;
+                            if (item.dElapsedTime <= 0 ||
+                double.IsNaN(item.dElapsedTime) ||
+                double.IsInfinity(item.dElapsedTime))
+                                continue;
+
+                            int index = (int)((item.time_t_Completed - startTime)
+                                              / binWidthSeconds);
+
+                            bins[index] += item.dElapsedTime;
+                        }
+            */
 
             foreach (cSortedData item in _sortedData)
             {
-                if (!item.bGood)
+                double elapsed = item.dElapsedTime;
+
+                if (elapsed <= 0 ||
+                    double.IsNaN(elapsed) ||
+                    double.IsInfinity(elapsed))
                     continue;
 
-                int index = (int)((item.time_t_Completed - startTime)
-                                  / binWidthSeconds);
+                double taskEnd = item.time_t_Completed;
+                double taskStart = taskEnd - elapsed;
 
-                bins[index] += item.dElapsedTime;
+                int firstBin = Math.Max(0,
+                    (int)Math.Floor(
+                        (taskStart - startTime) / binWidthSeconds));
+
+                int lastBin = Math.Min(binCount - 1,
+                    (int)Math.Floor(
+                        (taskEnd - startTime) / binWidthSeconds));
+
+                for (int i = firstBin; i <= lastBin; i++)
+                {
+                    double binStart = startTime + i * binWidthSeconds;
+                    double binEnd = binStart + binWidthSeconds;
+
+                    double overlap =
+                        Math.Min(taskEnd, binEnd) -
+                        Math.Max(taskStart, binStart);
+
+                    if (overlap > 0)
+                        bins[i] += overlap;
+                }
             }
 
             for (int i = 0; i < binCount; i++)
