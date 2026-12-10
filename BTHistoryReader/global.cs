@@ -512,6 +512,7 @@ namespace BTHistoryReader
         public string strProjName;
         public string strSysName;    // if gathering all data for a specific app then this field may contain multiple system names (scatter apps)
         public List<double> dValues;    // if scattering systems then only one app can be selected so this collection can only be homogenous
+        public List<double> ct;         // completion time
         public List<int> iSystem;       // would like to know which values above belong to which system  (scattering apps) -or-
                                         // this value will correspond with the elapsed time in the series.  for example
                                         // 1111222211   the first 2 indicates that system 2 ownes the 5 point in the et array
@@ -539,6 +540,20 @@ namespace BTHistoryReader
                 case eShowType.DoingSets: return strAppName;
             }
             return "";
+        }
+        public void SortByCompletionTime()
+        {
+            if (ct.Count != dValues.Count)
+                throw new InvalidOperationException(
+                    "ct and dValues must have the same number of elements.");
+
+            double[] times = ct.ToArray();
+            double[] values = dValues.ToArray();
+
+            Array.Sort(times, values);
+
+            ct = new List<double>(times);
+            dValues = new List<double>(values);
         }
     }
 
@@ -743,6 +758,7 @@ namespace BTHistoryReader
         public List<bool> bIsValid;
         public List<int> DeviceID;  // can be used in plot all datasets to show GPU
         public List<int> DeviceType; // 0 for cpu, 1 for NVIDIA, 2 for AMD, 3 for INTEL 
+        public List<double> ct; // completion time
         public int NumberBadWorkUnits;
         public double AvgRunTime;
         public double StdRunTime;
@@ -782,12 +798,13 @@ namespace BTHistoryReader
             else nUsesGPU = -1;
             return 1 + nUsesGPU;
         }
-        public void AddETinfo(double d, int n, int j, int k)
+        public void AddETinfo(double d, int n, int j, int k, double CompletionTime)
         {
             dElapsedTime.Add(d);
             DataSetGroup.Add(n);
             DeviceID.Add(j);
             DeviceType.Add(k);
+            ct.Add(CompletionTime);
         }
         public string GetInfo
         {
@@ -895,6 +912,7 @@ namespace BTHistoryReader
             DataName.CurrentProject = strProj;
             LineLoc = new List<int>();
             dElapsedTime = new List<double>();
+            ct = new List<double>();
             DataSetGroup = new List<int>();
             DeviceID = new List<int>();
             DeviceType = new List<int>();

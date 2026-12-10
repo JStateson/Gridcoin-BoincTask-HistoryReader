@@ -785,7 +785,7 @@ namespace BTHistoryReader
                 //int iN = AppName.AddUse(OneSplitLine.use);  // code below does this
                 AppName.nUsesGPU = OneSplitLine.SetGPUCPU();  // -1:cpu else 0..deviceN              
                 AppName.nEntriesThisComputer[nThisPC] = 1;// 2025 Math.Max(AppName.nEntriesThisComputer[nThisPC], OneSplitLine.iDeviceUsed + 1);
-                AppName.AddETinfo(OneSplitLine.dElapsedTimeCpu, iGrp, OneSplitLine.iDeviceUsed, OneSplitLine.idGPUCPUx);
+                AppName.AddETinfo(OneSplitLine.dElapsedTimeCpu, iGrp, OneSplitLine.iDeviceUsed, OneSplitLine.idGPUCPUx, OneSplitLine.CompletedTime);
                 // the above iGrp needs to go into ThisProjectInfo which unfortunately does not exist here
                 // and I do not want to rewrite this code at this time.
                 // going to append that value to the current history line

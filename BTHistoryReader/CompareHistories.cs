@@ -15,6 +15,7 @@ using Notepad;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Management.Instrumentation;
+using System.Security.Authentication.ExtendedProtection;
 
 
 
@@ -38,6 +39,7 @@ namespace BTHistoryReader
         private TextBox editBox = new TextBox();
         private ListViewItem editItem;
         private bool cancelEdit = false;
+        private string TotalJobFlow = "";
 
         public class cKPAapps
         {
@@ -47,6 +49,7 @@ namespace BTHistoryReader
             public double cpd;  // credits per day
             public List<int> nDevL = new List<int>();
             public List<int> nDevT = new List<int>();
+            public List<double> CompletionTime = new List<double>();
             public void AddnDev(int d, int e)
             {
                 nDevL.Add(d);
@@ -218,14 +221,14 @@ namespace BTHistoryReader
                         cpi.iSystem = iSystem;
                         //ckpaa.iSystem = iSystem; // duplicated in above call to AddApp
                         iLoc = 0;
-                        foreach (double d in AppName.dElapsedTime)
+                        for(int i = 0; i < nEntries;  i++)
                         {
-                            if (AppName.bIsValid[iLoc])
+                            if (AppName.bIsValid[i])
                             {
-                                ckpaa.AddValue(d / 60.0);
-                                ckpaa.AddnDev(AppName.DeviceID[iLoc], AppName.DeviceType[iLoc]);
+                                ckpaa.AddValue(AppName.dElapsedTime[i]  / 60.0);
+                                ckpaa.AddnDev(AppName.DeviceID[i], AppName.DeviceType[i]);
+                                ckpaa.CompletionTime.Add(AppName.ct[i]);
                             }
-                            iLoc++;
                         }
                         btf.ThisProjectInfo.Add(cpi); // not sure of the purpose of this 2-8-2020 is cpi used??
                     }
@@ -245,6 +248,63 @@ namespace BTHistoryReader
 #if FormProjectNames
             strDebugTemp += "}";
 #endif
+        }
+
+        public bool GetCommonTimeSpan(
+    List<cSeriesData> systems,
+    out double startTime,
+    out double endTime)
+        {
+            startTime = 0;
+            endTime = 0;
+
+            if (systems == null || systems.Count == 0)
+                return false;
+
+            if (systems.Any(s => s.ct == null || s.ct.Count == 0))
+                return false;
+
+            startTime = systems.Max(s => s.ct.First());
+            endTime = systems.Min(s => s.ct.Last());
+
+            return endTime > startTime;
+        }
+
+        public string GetOverallThrouput()
+        {
+            string sOut = "";
+            if (GetCommonTimeSpan(MySeriesData,
+    out double startTime, out double endTime))
+            {
+                double totalHours = (endTime - startTime) / 3600.0;
+
+                DateTime start = DateTimeOffset
+    .FromUnixTimeSeconds((long)startTime).LocalDateTime;
+
+                DateTime end = DateTimeOffset
+                    .FromUnixTimeSeconds((long)endTime).LocalDateTime;
+
+                double days = (endTime - startTime) / 86400.0;
+
+                sOut +=
+                    $"Common period: {start:g} to {end:g}\r\n" +
+                    $"Duration: {days:F2} days\r\n";
+
+                foreach (cSeriesData system in MySeriesData)
+                {
+                    int count = system.ct.Count(t =>
+                        t >= startTime && t <= endTime);
+
+                    double wuPerDay = count * 24.0 / totalHours;
+
+                    sOut +=  $"{system.strSysName}: {wuPerDay:F2} WU/day\r\n";
+                }
+            }
+            else
+            {
+                sOut += "No common time span exists.\r\n";
+            }
+            return sOut;
         }
 
         private void EditBox_KeyDown(object sender, KeyEventArgs e)
@@ -500,10 +560,8 @@ namespace BTHistoryReader
             sTemp = "Num: " + dTemp.Count.ToString("0") + "\r\n";
             sTemp += "AVG: " + dAvg.ToString("#,##0.00").PadLeft(12) + "\r\n";
             sTemp += "STD: " + dStd.ToString("#,##0.00").PadLeft(12) + "\r\n";
-            sTemp += "\r\nTotal workunits per day all systems/devices " + TotalWUperDay.ToString("###,###.##");
-            //sTemp += "\r\nEstimated credits per day " + Totalcpd.ToString("###,###.##");
-            sTemp += "\r\nMultiply by average credit per work unit\r\nto get your average daily credit";
-            TBoxStats.Text = strSPAstats + "\r\n" + sTemp;
+            sTemp += "\r\nMultiply below totals by average credit per work unit\r\nto get your average daily credit";
+            TBoxStats.Text = strSPAstats + "\r\n" + sTemp + "\r\n" + TotalJobFlow;
             toolTip1.SetToolTip(BtnCmpSave, strSystems);
         }
 
@@ -727,19 +785,19 @@ namespace BTHistoryReader
                                     continue;
                                 if (ckpaa.dLelapsedTime.Count == 0)                         // must have data
                                     continue;
-                                int iLoc = 0;
-                                foreach (double d in ckpaa.dLelapsedTime)
+                                for(int i = 0; i < ckpaa.dLelapsedTime.Count; i++)
                                 {
-                                    if (d == 0.0)
+                                    if (ckpaa.dLelapsedTime[i] == 0.0)
                                     {
-                                        Debug.Assert(false);                                       
+                                        Debug.Assert(false);
                                     }
-                                    sa.dValues.Add(d/ckpaa.nConcurrent);
+                                    sa.dValues.Add(ckpaa.dLelapsedTime[i]/ckpaa.nConcurrent);
+                                    sa.ct.Add(ckpaa.CompletionTime[i]);
                                     sa.bIsValid.Add(true);
-                                    sa.iGpuDevice.Add(ckpaa.nDevL[iLoc]);
-                                    sa.iGpuType.Add(ckpaa.nDevT[iLoc]);
-                                    iLoc++;
+                                    sa.iGpuDevice.Add(ckpaa.nDevL[i]);
+                                    sa.iGpuType.Add(ckpaa.nDevT[i]);
                                 }
+
                             }
                         }
                     }
@@ -765,13 +823,16 @@ namespace BTHistoryReader
                                 if (ckpaa.dLelapsedTime.Count == 0)
                                     continue;
                                 int iLoc = 0;
-                                foreach(double d in ckpaa.dLelapsedTime)
+                                for(int i = 0; i < ckpaa.dLelapsedTime.Count; i++)
                                 {
-                                    if (d == 0.0)
+                                    if (ckpaa.dLelapsedTime[i] == 0.0)
                                     {
                                         Debug.Assert(false);
                                     }
-                                    sa.dValues.Add(d/ckpaa.nConcurrent);
+                                    if (ckpaa.CompletionTime[i] == 0) continue;
+
+                                    sa.dValues.Add(ckpaa.dLelapsedTime[iLoc]/ckpaa.nConcurrent);
+                                    sa.ct.Add(ckpaa.CompletionTime[iLoc]);
                                     sa.iSystem.Add(ckpaa.iSystem);
                                     sa.iGpuDevice.Add(ckpaa.nDevL[iLoc]);
                                     sa.iGpuType.Add(ckpaa.nDevT[iLoc]);
@@ -785,7 +846,12 @@ namespace BTHistoryReader
                     }
                 }
             }
-            return (sa.dValues.Count > 0) ;
+            if(sa.dValues.Count > 0)
+            {
+                sa.SortByCompletionTime();
+                return true;
+            }
+            return false;
         }
 
         private bool GetNameFromBox(string strIn, ref string strOut)
@@ -812,6 +878,7 @@ namespace BTHistoryReader
                 sa.strProjName = LBoxProjects.Text;
                 sa.strSysName = ""; // not applicable 
                 sa.dValues = new List<double>();
+                sa.ct = new List<double>();
                 sa.iSystem = new List<int>();
                 sa.TheseSystems = new List<string>();
                 sa.iTheseSystem = new List<int>();
@@ -826,7 +893,13 @@ namespace BTHistoryReader
                 }
                 else sa = null;
             }
-            return MySeriesData.Count > 0; ;
+            if(MySeriesData.Count > 0)
+            {
+                TotalJobFlow = GetOverallThrouput();
+                TBoxStats.Text += TotalJobFlow;
+                return true;
+            }
+            return false;
         }
         // using the listbox of apps, extract just the name of the app and save the name locally just below
         // then use what is in the List to add the apps data to the series for graphics
@@ -853,6 +926,7 @@ namespace BTHistoryReader
 
                     sa.strProjName = LBoxProjects.Text;
                     sa.dValues = new List<double>();
+                    sa.ct = new List<double>();
                     sa.iGpuDevice = new List<int>();
                     sa.iGpuType = new List<int>();
                     sa.ShowType = eShowType.DoingSystems;
@@ -865,13 +939,18 @@ namespace BTHistoryReader
                     else sa = null;
                 }
             }
-            return (NumChecked > 0 && MySeriesData.Count > 0);
+            if(NumChecked > 0 && MySeriesData.Count > 0)
+            {
+                return true;
+            }
+            return false;
         }
 
         // forms scatter dagta depending on the radio button selected
         private bool GetScatterData()
         {
             int n = LViewConc.Items.Count;
+            TotalJobFlow = "";
             if (rbScatApps.Checked)
             {
                 n = LBoxApps.SelectedItems.Count; //todo need to think about the multiselect better

@@ -111,21 +111,6 @@ namespace BTHistoryReader
                                  / binWidthSeconds) + 1;
 
             double[] bins = new double[binCount];
-            /*
-                        foreach (cSortedData item in _sortedData)
-                        {
-                            //if (!item.bGood)continue;
-                            if (item.dElapsedTime <= 0 ||
-                double.IsNaN(item.dElapsedTime) ||
-                double.IsInfinity(item.dElapsedTime))
-                                continue;
-
-                            int index = (int)((item.time_t_Completed - startTime)
-                                              / binWidthSeconds);
-
-                            bins[index] += item.dElapsedTime;
-                        }
-            */
 
             foreach (cSortedData item in _sortedData)
             {
