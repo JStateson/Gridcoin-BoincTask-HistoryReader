@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Net.Mime;
@@ -10,6 +11,8 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using System.Windows.Forms.DataVisualization.Charting;
+using Cursor = System.Windows.Forms.Cursor;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.Button;
 namespace BTHistoryReader
 {
@@ -36,7 +39,12 @@ namespace BTHistoryReader
         int displayBinWidth = 0;
         int initialBinWidth = 0;
 
+        private ToolTip ttWorkUnits = new ToolTip();
+
+        private int iLastHoverRow = -1;
+
         cGpuReassigned GpuReassignment = new cGpuReassigned();
+        private List<int> DataFromIndex = new List<int>();
 
         cAdvFilter MyAdvFilter = new cAdvFilter();
 
@@ -52,7 +60,9 @@ namespace BTHistoryReader
         public BTHistory()
         {
             InitializeComponent();
-            GpuFilters = new List<cGpuFilter>(); 
+            GpuFilters = new List<cGpuFilter>();
+            HoverTimer.Interval = 500;
+            HoverTimer.Tick += HoverTimer_Tick;
             try
             {
                 // DEFAULT IS TO USE CVS1  note that the 3 files slowly change in real time as they are updated
@@ -903,7 +913,7 @@ namespace BTHistoryReader
         {
             iSortIndex = new int[nSort];
             SortToInfo = new int[nSort];
-
+            DataFromIndex.Clear();
             int i, j, k;
             int j1, j2;
             string sTemp;
@@ -963,7 +973,8 @@ namespace BTHistoryReader
                 SortToInfo[n] = j; 
                 n++;
                 // do not show D64
-                sTemp = sTemp.Replace("D64", "");
+                int nValue = int.Parse(sTemp.TrimStart().Split(' ')[0]);
+                DataFromIndex.Add(nValue);
                 lb_SelWorkUnits.Items.Add(sTemp);
             }
             NumInSTI = n;
@@ -1528,6 +1539,20 @@ namespace BTHistoryReader
             return RemoveOutliers(ref data, t);
         }
 
+        private int FindLocOfData(int iDataLoc)
+        {
+            int iLoc = 0;
+            foreach(int i in SortToInfo)
+            {
+                if(i == iDataLoc)
+                {
+                    return iLoc;
+                }
+                iLoc++;
+            }
+            return -1; // Data location not found   
+        }
+
         private cOutFilter CalcOneStat(int iDev, int iStart, int iStop, ref int nRemoved)
         {
             int nOriginal = 0;
@@ -1996,6 +2021,113 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
         }
 
 
+        private void GetWelfordGap()
+        {
+            double MeanGap = 0;
+            double M2 = 0;
+            double StdDevGap = 0;
+            int nGaps = 0;
+            int k, nItems;
+            double a, b, c, MaxDiff = 0;
+            long tStop, tStart, iHoursAgo;
+            string strUnits = "";
+            // note that iLocMaxDiff is the index to the data table, not the selection list box
+            SelectAll();
+            double MaxElapsedTime = 0;
+            int i = lb_SelWorkUnits.SelectedIndices[0]; // difference between this shows the selection
+            int j = lb_SelWorkUnits.SelectedIndices[1];
+            nItems = 1 + j - i;
+
+            for (k = 0; k < nItems - 1; k++)
+            {
+                a = ThisProjectInfo[iSortIndex[i + k]].time_t_Completed;
+                b = ThisProjectInfo[iSortIndex[i + k + 1]].time_t_Completed;
+                c = b - a;
+
+                double elapsed = ThisProjectInfo[iSortIndex[i + k]].dElapsedTime;
+                if (elapsed > MaxElapsedTime)
+                    MaxElapsedTime = elapsed;
+
+                if (c < 0)
+                    continue;
+                // Ignore obvious interruptions when establishing
+                // the normal completion interval statistics.
+                if (c > 300)
+                    continue;
+                nGaps++;
+
+                double delta = c - MeanGap;
+                MeanGap += delta / nGaps;
+                M2 += delta * (c - MeanGap);
+            }
+
+            if (nGaps < 2)
+                return;
+
+            if (nGaps > 1)
+                StdDevGap = Math.Sqrt(M2 / (nGaps - 1));
+
+            double SigmaMultiplier = 5.0;
+            double MaxAllowedGap = Math.Max(MaxElapsedTime, MeanGap + SigmaMultiplier * StdDevGap);
+
+            iLocMaxDiff = -1;
+            MaxDiff = 0;
+
+            for (k = nItems - 2; k >= 0; k--)
+            {
+                a = ThisProjectInfo[iSortIndex[i + k]].time_t_Completed;
+                b = ThisProjectInfo[iSortIndex[i + k + 1]].time_t_Completed;
+
+                c = b - a;
+
+                if (c > MaxAllowedGap)
+                {
+                    MaxDiff = c;
+                    iLocMaxDiff = k + i;
+                    break;
+                }
+            }
+
+            int jLocMaxDiff = FindLocOfData(iLocMaxDiff);
+            if(jLocMaxDiff >= 0)
+            {
+                iLocMaxDiff = jLocMaxDiff + 1;  // should be where the first gap ends as I do not want to include the gap in the selection
+            }
+            else
+            {
+                Debug.Assert(false, "Could not find location of max diff in selection");
+            }
+
+            lb_SelWorkUnits.ClearSelected();
+            lb_SelWorkUnits.SetSelected(nItems - 1, true);
+            lb_SelWorkUnits.SetSelected(iLocMaxDiff, true);
+
+            MaxDiff /= 60.0;    // to minutes
+            lbTimeContinunity.Text = "Most minutes between tasks: " + MaxDiff.ToString("###,##0.00");
+            lb_LocMax.Visible = (MaxDiff > 0.0);
+            if (lb_LocMax.Visible)
+            {
+                string strLine = lb_SelWorkUnits.Items[iLocMaxDiff].ToString().TrimStart();
+                tStop = ThisProjectInfo[iSortIndex[j]].time_t_Completed;
+                tStart = ThisProjectInfo[iSortIndex[iLocMaxDiff]].time_t_Completed;
+                tStart -= Convert.ToInt64(ThisProjectInfo[iSortIndex[iLocMaxDiff]].dElapsedTime);
+                iHoursAgo = (tStop - tStart) / 3600;
+                if (iHoursAgo == 0)
+                {
+                    iHoursAgo = (tStop - tStart) / 60;
+                    strUnits = " (" + iHoursAgo.ToString() + " minutes ago)";
+
+                }
+                else
+                {
+                    strUnits = " (" + iHoursAgo.ToString() + " hours ago)";
+                }
+                i = strLine.IndexOf(' ');
+                lb_LocMax.Text = "Near # " + strLine.Substring(0, i) + strUnits;
+            }
+
+        }
+
 
         // find the biggest gap in the difference between completion time
         // only is idle if the elapsed time is less then the gap
@@ -2024,9 +2156,12 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
             nItems = 1 + j - i;
             for (k = 0; k < nItems - 1; k++)
             {
+                // the a and b are wrong
                 // do not discard bad data as it was processed and time consumed
-                a = ThisProjectInfo[iSortIndex[i + k]].time_t_Completed;
-                b = ThisProjectInfo[iSortIndex[i + k + 1]].time_t_Completed;
+                //a = ThisProjectInfo[iSortIndex[i + k]].time_t_Completed;
+                //b = ThisProjectInfo[iSortIndex[i + k + 1]].time_t_Completed;
+                a = ThisProjectInfo[DataFromIndex[i + k]].time_t_Completed;
+                b = ThisProjectInfo[DataFromIndex[i + k + 1]].time_t_Completed;
                 c = b - a;
                 if (c > MaxDiff)
                 {
@@ -2035,11 +2170,18 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
                 }
             }
             MaxDiff /= 60.0;    // to minutes
+
+            //int n1 = FindLocOfData(iLocMaxDiff);
+            //int n2 = DataFromIndex[iLocMaxDiff];
+
+            
+
+
             lbTimeContinunity.Text = "Most minutes between tasks: " + MaxDiff.ToString("###,##0.00");
             lb_LocMax.Visible = (MaxDiff > 0.0);
             if (lb_LocMax.Visible)
             {
-                string strLine = lb_SelWorkUnits.Items[iLocMaxDiff].ToString().TrimStart();
+                string strLine = lb_SelWorkUnits.Items[iLocMaxDiff+1].ToString().TrimStart();
                 tStop = ThisProjectInfo[iSortIndex[j]].time_t_Completed;
                 tStart = ThisProjectInfo[iSortIndex[iLocMaxDiff]].time_t_Completed;
                 tStart -= Convert.ToInt64(ThisProjectInfo[iSortIndex[iLocMaxDiff]].dElapsedTime);
@@ -2055,7 +2197,7 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
                     strUnits = " (" + iHoursAgo.ToString() + " hours ago)";
                 }
                 i = strLine.IndexOf(' ');
-                lb_LocMax.Text = "Near # " + strLine.Substring(0, i) + strUnits;
+                lb_LocMax.Text = "Just after # " + strLine.Substring(0, i) + strUnits;
             }
             ShowContinunities(true);
             return MaxDiff;
@@ -2161,16 +2303,22 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
         }
 
         // quick selection of all items
-        private void bt_all_Click(object sender, EventArgs e)
+
+        private void SelectAll()
         {
             int i = lb_SelWorkUnits.Items.Count;
-            btnGTime.Enabled = false ;
+            btnGTime.Enabled = false;
             btnScatGpu.Enabled = false;
             if (i == 0) return;
             lb_SelWorkUnits.ClearSelected();
             lb_SelWorkUnits.SetSelected(0, true);
             lb_SelWorkUnits.SetSelected(i - 1, true);
             CountSelected();
+        }
+
+        private void bt_all_Click(object sender, EventArgs e)
+        {
+            SelectAll();
         }
 
         private void SelectLast(long iSeconds)
@@ -2451,8 +2599,12 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
             i = lb_SelWorkUnits.SelectedIndices[0]; // difference between this shows the selection
             j = lb_SelWorkUnits.SelectedIndices[1];
             n = j - i;
-            if (n < 2) return;
-            n = iLocMaxDiff + 1;
+            if (n < 2 || iLocMaxDiff >= lb_SelWorkUnits.Items.Count) return;
+
+            iLocMaxDiff++;  
+            int n1 = FindLocOfData(iLocMaxDiff);
+            int n2 = DataFromIndex[iLocMaxDiff];
+            n = iLocMaxDiff;
             if ((j - n) < 2) return;
             lb_SelWorkUnits.SetSelected(i, false);
             lb_SelWorkUnits.SetSelected(n, true);
@@ -2877,27 +3029,23 @@ yoyo@home
 
         private void btnLastHour_Click(object sender, EventArgs e)
         {
-            SelectLast(3600);
+            if(cbLH.Text == "GAP")
+            {
+                GetWelfordGap();
+                RunFilter();
+            }
+            else
+            {
+                int t = Convert.ToInt32(cbLH.Text);
+                SelectLast(t*3600);
+            }
+                
         }
+
 
         private void btnLastDay_Click(object sender, EventArgs e)
         {
-            SelectLast(24 * 3600);
-        }
-
-        private void btn2hr_Click(object sender, EventArgs e)
-        {
-            SelectLast(3600 * 2);
-        }
-
-        private void btn4hr_Click(object sender, EventArgs e)
-        {
-            SelectLast(3600 * 4);
-        }
-
-        private void btn8hr_Click(object sender, EventArgs e)
-        {
-            SelectLast(3600 * 8);
+            SelectLast(24*3600);
         }
 
         // go through the data base and change all unknown gpus to the new value
@@ -2977,6 +3125,48 @@ yoyo@home
                 DrawThruput.Dispose();
             }
             else tb_Info.Text = "Probably no data for idle analysis\r\n";
+        }
+
+
+        private void lb_SelWorkUnits_MouseMove(object sender, MouseEventArgs e)
+        {
+            int index = lb_SelWorkUnits.IndexFromPoint(e.Location);
+
+            if (index == iLastHoverRow)
+                return;
+
+            HoverTimer.Stop();
+            ttWorkUnits.Hide(lb_SelWorkUnits);
+
+            iLastHoverRow = index;
+
+            if (index != ListBox.NoMatches)
+                HoverTimer.Start();
+        }
+        private void HoverTimer_Tick(object sender, EventArgs e)
+        {
+            HoverTimer.Stop();
+
+            Point pt = lb_SelWorkUnits.PointToClient(Cursor.Position);
+
+            int index = lb_SelWorkUnits.IndexFromPoint(pt);
+
+            if (index != ListBox.NoMatches && index == iLastHoverRow)
+            {
+                ttWorkUnits.Show(
+                    $"Row: {index:N0}",
+                    lb_SelWorkUnits,
+                    pt.X + 15,
+                    pt.Y + 20,
+                    3000);
+            }
+        }
+
+        private void lb_SelWorkUnits_MouseLeave(object sender, EventArgs e)
+        {
+            HoverTimer.Stop();
+            ttWorkUnits.Hide(lb_SelWorkUnits);
+            iLastHoverRow = -1;
         }
     }    
 }

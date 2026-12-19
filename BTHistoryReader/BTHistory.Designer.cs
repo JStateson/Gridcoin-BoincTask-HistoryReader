@@ -53,14 +53,12 @@
             this.btnAbout = new System.Windows.Forms.Button();
             this.btnShowProjectTree = new System.Windows.Forms.Button();
             this.gb_filter = new System.Windows.Forms.GroupBox();
+            this.cbLH = new System.Windows.Forms.ComboBox();
             this.groupBox10 = new System.Windows.Forms.GroupBox();
             this.btAppOF = new System.Windows.Forms.Button();
             this.dgvOF = new System.Windows.Forms.DataGridView();
             this.cbFilterSTD = new System.Windows.Forms.ComboBox();
             this.tbStartStopDate = new System.Windows.Forms.TextBox();
-            this.btn8hr = new System.Windows.Forms.Button();
-            this.btn4hr = new System.Windows.Forms.Button();
-            this.btn2hr = new System.Windows.Forms.Button();
             this.btnLastHour = new System.Windows.Forms.Button();
             this.btnLastDay = new System.Windows.Forms.Button();
             this.groupBox3 = new System.Windows.Forms.GroupBox();
@@ -117,6 +115,7 @@
             this.ofd_history = new System.Windows.Forms.OpenFileDialog();
             this.toolTip1 = new System.Windows.Forms.ToolTip(this.components);
             this.TimerShowBuild = new System.Windows.Forms.Timer(this.components);
+            this.HoverTimer = new System.Windows.Forms.Timer(this.components);
             this.panel1.SuspendLayout();
             this.groupBox8.SuspendLayout();
             this.groupBox7.SuspendLayout();
@@ -390,11 +389,9 @@
             // 
             // gb_filter
             // 
+            this.gb_filter.Controls.Add(this.cbLH);
             this.gb_filter.Controls.Add(this.groupBox10);
             this.gb_filter.Controls.Add(this.tbStartStopDate);
-            this.gb_filter.Controls.Add(this.btn8hr);
-            this.gb_filter.Controls.Add(this.btn4hr);
-            this.gb_filter.Controls.Add(this.btn2hr);
             this.gb_filter.Controls.Add(this.btnLastHour);
             this.gb_filter.Controls.Add(this.btnLastDay);
             this.gb_filter.Controls.Add(this.groupBox3);
@@ -417,6 +414,24 @@
             this.gb_filter.TabIndex = 6;
             this.gb_filter.TabStop = false;
             this.gb_filter.Text = "Filter";
+            // 
+            // cbLH
+            // 
+            this.cbLH.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.cbLH.ForeColor = System.Drawing.SystemColors.MenuHighlight;
+            this.cbLH.FormattingEnabled = true;
+            this.cbLH.Items.AddRange(new object[] {
+            "1",
+            "2",
+            "4",
+            "8",
+            "GAP"});
+            this.cbLH.Location = new System.Drawing.Point(195, 431);
+            this.cbLH.Name = "cbLH";
+            this.cbLH.Size = new System.Drawing.Size(43, 21);
+            this.cbLH.TabIndex = 1;
+            this.cbLH.Text = "1";
+            this.toolTip1.SetToolTip(this.cbLH, "GAP means use the\r\nlast contiguous block");
             // 
             // groupBox10
             // 
@@ -479,39 +494,6 @@
             this.tbStartStopDate.ReadOnly = true;
             this.tbStartStopDate.Size = new System.Drawing.Size(182, 59);
             this.tbStartStopDate.TabIndex = 31;
-            // 
-            // btn8hr
-            // 
-            this.btn8hr.ForeColor = System.Drawing.SystemColors.HotTrack;
-            this.btn8hr.Location = new System.Drawing.Point(434, 634);
-            this.btn8hr.Name = "btn8hr";
-            this.btn8hr.Size = new System.Drawing.Size(52, 23);
-            this.btn8hr.TabIndex = 30;
-            this.btn8hr.Text = "Last 8";
-            this.btn8hr.UseVisualStyleBackColor = true;
-            this.btn8hr.Click += new System.EventHandler(this.btn8hr_Click);
-            // 
-            // btn4hr
-            // 
-            this.btn4hr.ForeColor = System.Drawing.SystemColors.HotTrack;
-            this.btn4hr.Location = new System.Drawing.Point(333, 634);
-            this.btn4hr.Name = "btn4hr";
-            this.btn4hr.Size = new System.Drawing.Size(50, 23);
-            this.btn4hr.TabIndex = 29;
-            this.btn4hr.Text = "Last 4";
-            this.btn4hr.UseVisualStyleBackColor = true;
-            this.btn4hr.Click += new System.EventHandler(this.btn4hr_Click);
-            // 
-            // btn2hr
-            // 
-            this.btn2hr.ForeColor = System.Drawing.SystemColors.HotTrack;
-            this.btn2hr.Location = new System.Drawing.Point(225, 634);
-            this.btn2hr.Name = "btn2hr";
-            this.btn2hr.Size = new System.Drawing.Size(52, 23);
-            this.btn2hr.TabIndex = 28;
-            this.btn2hr.Text = "Last 2";
-            this.btn2hr.UseVisualStyleBackColor = true;
-            this.btn2hr.Click += new System.EventHandler(this.btn2hr_Click);
             // 
             // btnLastHour
             // 
@@ -847,8 +829,9 @@
             this.lb_SelWorkUnits.SelectionMode = System.Windows.Forms.SelectionMode.MultiSimple;
             this.lb_SelWorkUnits.Size = new System.Drawing.Size(465, 214);
             this.lb_SelWorkUnits.TabIndex = 7;
-            this.toolTip1.SetToolTip(this.lb_SelWorkUnits, "Select a start and a stop.\r\n");
             this.lb_SelWorkUnits.SelectedIndexChanged += new System.EventHandler(this.lb_SelWorkUnits_SelectedIndexChanged);
+            this.lb_SelWorkUnits.MouseLeave += new System.EventHandler(this.lb_SelWorkUnits_MouseLeave);
+            this.lb_SelWorkUnits.MouseMove += new System.Windows.Forms.MouseEventHandler(this.lb_SelWorkUnits_MouseMove);
             // 
             // groupBox2
             // 
@@ -1139,6 +1122,10 @@
             this.TimerShowBuild.Interval = 250;
             this.TimerShowBuild.Tick += new System.EventHandler(this.TimerShowBuild_Tick);
             // 
+            // HoverTimer
+            // 
+            this.HoverTimer.Interval = 500;
+            // 
             // BTHistory
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
@@ -1244,9 +1231,6 @@
         private System.Windows.Forms.Button btnLastDay;
         private System.Windows.Forms.Label lbLastFiles;
         private System.Windows.Forms.Button btnBug;
-        private System.Windows.Forms.Button btn8hr;
-        private System.Windows.Forms.Button btn4hr;
-        private System.Windows.Forms.Button btn2hr;
         private System.Windows.Forms.GroupBox groupBox7;
         private System.Windows.Forms.Button btnAdvFilter;
         private System.Windows.Forms.GroupBox groupBox8;
@@ -1267,6 +1251,8 @@
         private System.Windows.Forms.TextBox tb_AvgCredit;
         private System.Windows.Forms.TextBox tbPoints;
         private System.Windows.Forms.Button btnConCurr;
+        private System.Windows.Forms.ComboBox cbLH;
+        private System.Windows.Forms.Timer HoverTimer;
     }
 }
 
