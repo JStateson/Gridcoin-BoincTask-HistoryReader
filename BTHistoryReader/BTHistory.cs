@@ -1776,12 +1776,12 @@ namespace BTHistoryReader
                 {
                     k = SortToInfo[k1];
                     n = ThisProjectInfo[k].iDeviceUsed;
-                    if (n == 64 && false)  // either unknown or is really gpu 0 for single gpu systems
+                    if (n == 64 && cbAssignGPU.Checked)  
                     {
                         ThisProjectInfo[k].iDeviceUsed = 0; // jys 2026 unknown was 0
                         ThisProjectInfo[k].bDeviceUnk = false;
-                        CurrentApp.nDevices = 1;
-                        CurrentApp.GpuReassignment.NumGPUs = 1;
+                        CurrentApp.nDevices = Math.Max(1, CurrentApp.nDevices);
+                        CurrentApp.GpuReassignment.NumGPUs = 1; // ???? 
                         MaxDeviceCount = 0;
                     }
                 }

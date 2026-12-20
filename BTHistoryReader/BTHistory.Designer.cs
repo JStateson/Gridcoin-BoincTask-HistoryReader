@@ -81,7 +81,6 @@
             this.btnCheckNext = new System.Windows.Forms.Button();
             this.lb_NumSel = new System.Windows.Forms.Label();
             this.bt_all = new System.Windows.Forms.Button();
-            this.label4 = new System.Windows.Forms.Label();
             this.lb_LocMax = new System.Windows.Forms.Label();
             this.lbTimeContinunity = new System.Windows.Forms.Label();
             this.btnContinunity = new System.Windows.Forms.Button();
@@ -173,7 +172,6 @@
             // 
             // groupBox8
             // 
-            this.groupBox8.Controls.Add(this.cbAssignGPU);
             this.groupBox8.Controls.Add(this.groupBox7);
             this.groupBox8.Controls.Add(this.lblFilterString);
             this.groupBox8.Location = new System.Drawing.Point(22, 634);
@@ -186,7 +184,7 @@
             // cbAssignGPU
             // 
             this.cbAssignGPU.AutoSize = true;
-            this.cbAssignGPU.Location = new System.Drawing.Point(21, 59);
+            this.cbAssignGPU.Location = new System.Drawing.Point(138, 275);
             this.cbAssignGPU.Name = "cbAssignGPU";
             this.cbAssignGPU.Size = new System.Drawing.Size(137, 17);
             this.cbAssignGPU.TabIndex = 32;
@@ -389,6 +387,7 @@
             // 
             // gb_filter
             // 
+            this.gb_filter.Controls.Add(this.cbAssignGPU);
             this.gb_filter.Controls.Add(this.cbLH);
             this.gb_filter.Controls.Add(this.groupBox10);
             this.gb_filter.Controls.Add(this.tbStartStopDate);
@@ -402,7 +401,6 @@
             this.gb_filter.Controls.Add(this.btnCheckNext);
             this.gb_filter.Controls.Add(this.lb_NumSel);
             this.gb_filter.Controls.Add(this.bt_all);
-            this.gb_filter.Controls.Add(this.label4);
             this.gb_filter.Controls.Add(this.lb_LocMax);
             this.gb_filter.Controls.Add(this.lbTimeContinunity);
             this.gb_filter.Controls.Add(this.btnContinunity);
@@ -763,17 +761,6 @@
             this.bt_all.Text = "Select All";
             this.bt_all.UseVisualStyleBackColor = true;
             this.bt_all.Click += new System.EventHandler(this.bt_all_Click);
-            // 
-            // label4
-            // 
-            this.label4.AutoSize = true;
-            this.label4.BackColor = System.Drawing.SystemColors.Control;
-            this.label4.ForeColor = System.Drawing.SystemColors.HotTrack;
-            this.label4.Location = new System.Drawing.Point(139, 279);
-            this.label4.Name = "label4";
-            this.label4.Size = new System.Drawing.Size(161, 13);
-            this.label4.TabIndex = 12;
-            this.label4.Text = "Be sure to check continunity first";
             // 
             // lb_LocMax
             // 
@@ -1190,7 +1177,6 @@
         private System.Windows.Forms.Label lbTimeContinunity;
         private System.Windows.Forms.Button btnContinunity;
         private System.Windows.Forms.Label lb_LocMax;
-        private System.Windows.Forms.Label label4;
         private System.Windows.Forms.TextBox tbNDevices;
         private System.Windows.Forms.Label label5;
         private System.Windows.Forms.Button btnAbout;
