@@ -2134,7 +2134,7 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
         private double RunContinunityCheck()
         {
 
-            int NumUnits = lb_SelWorkUnits.SelectedItems.Count; ;
+            int NumUnits = lb_SelWorkUnits.SelectedItems.Count;
             int i, j, k, nItems;
             long tStop, tStart, iHoursAgo;
             double a, b, c, MaxDiff = 0.0;
@@ -2181,7 +2181,7 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
             lb_LocMax.Visible = (MaxDiff > 0.0);
             if (lb_LocMax.Visible)
             {
-                string strLine = lb_SelWorkUnits.Items[iLocMaxDiff+1].ToString().TrimStart();
+                string strLine = lb_SelWorkUnits.Items[iLocMaxDiff].ToString().TrimStart();
                 tStop = ThisProjectInfo[iSortIndex[j]].time_t_Completed;
                 tStart = ThisProjectInfo[iSortIndex[iLocMaxDiff]].time_t_Completed;
                 tStart -= Convert.ToInt64(ThisProjectInfo[iSortIndex[iLocMaxDiff]].dElapsedTime);
