@@ -107,6 +107,7 @@ namespace BTHistoryReader
         static double dAvgCreditPerUnit;
         static int iPadSize;
         static int[] iSortIndex; //  the items in the InfoTable are ordered by this index when put into the select box
+        // items have a valid completion date but might have an error or other problem so they are not valid for the average credit calculation        
         static int[] SortToInfo; // index created by sort so that the items in the select box can easily locate the actual items in
                                  // the info table (backwards to info table)
         static int NumInSTI;     // number items in above int array
@@ -965,7 +966,7 @@ namespace BTHistoryReader
                     IncrementPBAR();
                 }
                 j = iSortIndex[i];
-                if (!ThisProjectInfo[j].bState)
+                if (!ThisProjectInfo[j].bState && false) // jys todo to do really need to clean this all up
                 {
                     continue;
                 }
@@ -973,8 +974,7 @@ namespace BTHistoryReader
                 SortToInfo[n] = j; 
                 n++;
                 // do not show D64
-                int nValue = int.Parse(sTemp.TrimStart().Split(' ')[0]);
-                DataFromIndex.Add(nValue);
+                //int nValue = int.Parse(sTemp.TrimStart().Split(' ')[0]); this is just the original line number and not a data index!!!
                 lb_SelWorkUnits.Items.Add(sTemp);
             }
             NumInSTI = n;
@@ -1120,10 +1120,11 @@ namespace BTHistoryReader
                 {
                     tb_Info.Text += "No completion time " + AppName.GetInfo + " at line " + i.ToString() + "\r\n";
                     // may not have finished yet ???
-                    continue;
+                    continue;  // jys todo to do 
                 }
                 dt_this = DateTime.SpecifyKind(dt_1970.AddSeconds(n), DateTimeKind.Utc);
                 sTemp = fmtLineNumber(strSymbols[(int)eHindex.Run]) + dt_this.ToLocalTime().ToString();
+                // first number (run) is the number of the line in the original file.
                 ThisProjectInfo[j].strCompletedTime = sTemp;        // save in readable format
                 nElapsedTime = Convert.ToInt64(strSymbols[(int)eHindex.ElapsedTimeCpu].ToString()); // this is actually elapsed time
                 // the below is actually CPU time as it appears headers in history are reversed for these two items
@@ -2087,6 +2088,8 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
                     break;
                 }
             }
+            if(iLocMaxDiff< 0)
+                iLocMaxDiff = 0; // no gap found, so just use the first item in the selection
 
             int jLocMaxDiff = FindLocOfData(iLocMaxDiff);
             if(jLocMaxDiff >= 0)
@@ -2154,14 +2157,14 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
             i = lb_SelWorkUnits.SelectedIndices[0]; // difference between this shows the selection
             j = lb_SelWorkUnits.SelectedIndices[1];
             nItems = 1 + j - i;
-            for (k = 0; k < nItems - 1; k++)
+            for (k = 0; k < nItems - 2; k++)
             {
                 // the a and b are wrong
                 // do not discard bad data as it was processed and time consumed
-                //a = ThisProjectInfo[iSortIndex[i + k]].time_t_Completed;
-                //b = ThisProjectInfo[iSortIndex[i + k + 1]].time_t_Completed;
-                a = ThisProjectInfo[DataFromIndex[i + k]].time_t_Completed;
-                b = ThisProjectInfo[DataFromIndex[i + k + 1]].time_t_Completed;
+                a = ThisProjectInfo[iSortIndex[i + k]].time_t_Completed;
+                b = ThisProjectInfo[iSortIndex[i + k + 1]].time_t_Completed;
+                //a = ThisProjectInfo[DataFromIndex[i + k]].time_t_Completed;
+                //b = ThisProjectInfo[DataFromIndex[i + k + 1]].time_t_Completed;
                 c = b - a;
                 if (c > MaxDiff)
                 {

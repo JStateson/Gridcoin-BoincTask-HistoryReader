@@ -33,7 +33,6 @@
             this.panel1 = new System.Windows.Forms.Panel();
             this.cbUseAdvFilter = new System.Windows.Forms.CheckBox();
             this.groupBox8 = new System.Windows.Forms.GroupBox();
-            this.cbAssignGPU = new System.Windows.Forms.CheckBox();
             this.groupBox7 = new System.Windows.Forms.GroupBox();
             this.btnAdvFilter = new System.Windows.Forms.Button();
             this.lblFilterString = new System.Windows.Forms.Label();
@@ -53,6 +52,7 @@
             this.btnAbout = new System.Windows.Forms.Button();
             this.btnShowProjectTree = new System.Windows.Forms.Button();
             this.gb_filter = new System.Windows.Forms.GroupBox();
+            this.cbAssignGPU = new System.Windows.Forms.CheckBox();
             this.cbLH = new System.Windows.Forms.ComboBox();
             this.groupBox10 = new System.Windows.Forms.GroupBox();
             this.btAppOF = new System.Windows.Forms.Button();
@@ -180,17 +180,6 @@
             this.groupBox8.TabIndex = 16;
             this.groupBox8.TabStop = false;
             this.groupBox8.Text = "Advanced Filter (used only for single history)";
-            // 
-            // cbAssignGPU
-            // 
-            this.cbAssignGPU.AutoSize = true;
-            this.cbAssignGPU.Location = new System.Drawing.Point(138, 275);
-            this.cbAssignGPU.Name = "cbAssignGPU";
-            this.cbAssignGPU.Size = new System.Drawing.Size(137, 17);
-            this.cbAssignGPU.TabIndex = 32;
-            this.cbAssignGPU.Text = "Assign Unknown GPUs";
-            this.toolTip1.SetToolTip(this.cbAssignGPU, resources.GetString("cbAssignGPU.ToolTip"));
-            this.cbAssignGPU.UseVisualStyleBackColor = true;
             // 
             // groupBox7
             // 
@@ -412,6 +401,17 @@
             this.gb_filter.TabIndex = 6;
             this.gb_filter.TabStop = false;
             this.gb_filter.Text = "Filter";
+            // 
+            // cbAssignGPU
+            // 
+            this.cbAssignGPU.AutoSize = true;
+            this.cbAssignGPU.Location = new System.Drawing.Point(138, 275);
+            this.cbAssignGPU.Name = "cbAssignGPU";
+            this.cbAssignGPU.Size = new System.Drawing.Size(137, 17);
+            this.cbAssignGPU.TabIndex = 32;
+            this.cbAssignGPU.Text = "Assign Unknown GPUs";
+            this.toolTip1.SetToolTip(this.cbAssignGPU, resources.GetString("cbAssignGPU.ToolTip"));
+            this.cbAssignGPU.UseVisualStyleBackColor = true;
             // 
             // cbLH
             // 
