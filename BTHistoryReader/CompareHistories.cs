@@ -36,6 +36,124 @@ namespace BTHistoryReader
         public List<bool> bItemsToColor = new List<bool>(); // use color to show which apps have values
         private List<cSeriesData> MySeriesData;
 
+        public class cAppWork
+        {
+            public string strAppName;
+            public string strSysName;
+            public int iJobCount;
+            public double Pct;  // percent of total jobs for this app in this system
+            public void GetPct(int TotalJobs)
+            {
+                if (TotalJobs == 0) Pct = 0;
+                else Pct = (double)iJobCount / (double)TotalJobs * 100.0;
+            }
+        } 
+
+        public class cProjData
+        {
+            public string strSysName;
+            public int iJobCount;
+            public double Pct;  // percent of total jobs for this project in this system
+            public void GetPct(int TotalJobs)
+            {
+                if (TotalJobs == 0) Pct = 0;
+                else Pct = (double)iJobCount / (double)TotalJobs * 100.0;
+            }   
+        }
+        public class cProjectData
+        {
+            public List<cProjData> ProjData = new List<cProjData>();
+            public List <cAppWork> AppData = new List<cAppWork>();
+            public List<int> SortIndex = new List<int>();
+            public void Init()
+            {
+                ProjData.Clear();
+                AppData.Clear();
+            }
+            public void AddAppWork(string strAppName, string strSysName, int iJobCount)
+            {
+                cAppWork caw = new cAppWork();
+                caw.strAppName = strAppName;
+                caw.strSysName = strSysName;
+                caw.iJobCount = iJobCount;
+                AppData.Add(caw);
+                int iLoc = LookupProjData(strAppName, strSysName);
+                if(iLoc < 0)
+                {
+                    cProjData cpd = new cProjData();
+                    cpd.strSysName = strSysName;
+                    cpd.iJobCount = iJobCount;
+                    ProjData.Add(cpd);
+                }
+                else
+                {
+                    ProjData[iLoc].iJobCount += iJobCount;
+                }
+            }
+            public void SortProjData()
+            {
+                SortIndex = Enumerable.Range(0, ProjData.Count)
+                    .OrderByDescending(i => ProjData[i].Pct)
+                    .ToList();
+            }
+
+            public void SortAppWork()
+            {
+                SortIndex = Enumerable.Range(0, AppData.Count)
+                    .OrderByDescending(i => AppData[i].Pct)
+                    .ToList();
+            }
+
+            private int LookupProjData(string strAppName, string strSysName)
+            {
+                int i = 0;
+                foreach(cProjData cpd in ProjData)
+                {
+                    if(cpd  .strSysName == strSysName)
+                        return i;
+                    i++;
+                }
+                return -1;
+            }
+
+            public void CalcStatistics()
+            {
+                int TotalJobs = 0;
+                foreach(cProjData cpd in ProjData)
+                {
+                    TotalJobs += cpd.iJobCount;
+                }
+                foreach (cProjData cpd in ProjData)
+                {
+                    cpd.GetPct(TotalJobs);
+                }
+                foreach(cAppWork caw in AppData)
+                {
+                    caw.GetPct(TotalJobs);
+                }
+            }
+            public string GetResults()
+            {
+                string strout = "Contribution each system\r\n";
+                CalcStatistics();
+                SortProjData();
+                int i;
+                for(i = 0; i < ProjData.Count; i++)
+                {
+                    cProjData cpd = ProjData[SortIndex[i]];
+                    strout += cpd.strSysName.PadLeft(12) + ":\t" + cpd.iJobCount.ToString().PadLeft(5) + "\t" + cpd.Pct.ToString("0.00").PadLeft(5) + "%\r\n";
+                }
+                strout += "\r\nContribution each app in each system\r\n";
+                SortAppWork();
+                for(i = 0; i < AppData.Count; i++)
+                {
+                    cAppWork caw = AppData[SortIndex[i]];
+                    strout += caw.strSysName.PadLeft(12) + "\t" + caw.iJobCount.ToString() + "\t" + caw.Pct.ToString("0.00").PadLeft(5) + ":\t" + caw.strAppName + "%\r\n";
+                }
+                return strout;
+            }
+        }
+        private cProjectData MyProjectData = new cProjectData();
         private TextBox editBox = new TextBox();
         private ListViewItem editItem;
         private bool cancelEdit = false;
@@ -381,13 +499,13 @@ namespace BTHistoryReader
             List<string> ProjApps = new List<string>();
             List<int> NumApps = new List<int>();
             int i = 0;
-            foreach(cKPAlocs ckpal in KPAlocs)                                  // for each history
+            foreach (cKPAlocs ckpal in KPAlocs)                                  // for each history
             {
                 foreach(cKPAproj ckpap in ckpal.KPAproj)                        // for each project
                 {
                     if(sProj == ckpap.sProjName)
-                    {
-                        foreach(cKPAapps ckpaa in ckpap.KPAapps)
+                    {                        
+                        foreach (cKPAapps ckpaa in ckpap.KPAapps)
                         {
                             if (ProjApps.Contains(ckpaa.sAppName))
                             {
@@ -485,6 +603,8 @@ namespace BTHistoryReader
             Last_sApp = sApp;
             btnApply.Visible = true;
 
+            MyProjectData.Init();
+
             if(bMakeTable)
             {
                 SystemsCompared.Clear();
@@ -541,6 +661,7 @@ namespace BTHistoryReader
                                 TotalWUperDay += WUperDay; 
                                 strSPAstats += strLoc + ":\t" + sProj + "-" + sApp + "(" + ncnt.ToString()  + ")" + strDivide(ckpaa.nConcurrent) +
                                     "\tWUPD:" +ckpaa.cpd.ToString("#####.##") + "\r\n";
+                                MyProjectData.AddAppWork(ckpaa.sAppName, strLoc, ncnt);
                                 Totalcpd += ckpaa.cpd;
                             }
                         }
@@ -562,6 +683,7 @@ namespace BTHistoryReader
             sTemp += "STD: " + dStd.ToString("#,##0.00").PadLeft(12) + "\r\n";
             sTemp += "\r\nMultiply below totals by average credit per work unit\r\nto get your average daily credit";
             TBoxStats.Text = strSPAstats + "\r\n" + sTemp + "\r\n" + TotalJobFlow;
+            TBoxStats.AppendText(MyProjectData.GetResults());
             toolTip1.SetToolTip(BtnCmpSave, strSystems);
         }
 
@@ -595,7 +717,7 @@ namespace BTHistoryReader
                 LViewConc.Items.Add(itm);
                 i++;
             }
-            ShowPBar(false);
+            ShowPBar(true);
         }
 
         private void LBoxApps_SelectedIndexChanged(object sender, EventArgs e)
