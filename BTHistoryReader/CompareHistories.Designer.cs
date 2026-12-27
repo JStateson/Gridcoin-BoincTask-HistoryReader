@@ -70,6 +70,7 @@
             this.TBoxResults = new System.Windows.Forms.TextBox();
             this.lblWarnApps = new System.Windows.Forms.Label();
             this.tbTotalDev = new System.Windows.Forms.TextBox();
+            this.btn_ListSystems = new System.Windows.Forms.Button();
             this.panel1.SuspendLayout();
             this.groupBox5.SuspendLayout();
             this.groupBox4.SuspendLayout();
@@ -365,7 +366,7 @@
             this.btnApply.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.btnApply.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnApply.ForeColor = System.Drawing.Color.Black;
-            this.btnApply.Location = new System.Drawing.Point(12, 316);
+            this.btnApply.Location = new System.Drawing.Point(12, 283);
             this.btnApply.Name = "btnApply";
             this.btnApply.Size = new System.Drawing.Size(107, 23);
             this.btnApply.TabIndex = 11;
@@ -377,7 +378,7 @@
             // btnHelp
             // 
             this.btnHelp.ForeColor = System.Drawing.Color.Black;
-            this.btnHelp.Location = new System.Drawing.Point(12, 273);
+            this.btnHelp.Location = new System.Drawing.Point(12, 235);
             this.btnHelp.Name = "btnHelp";
             this.btnHelp.Size = new System.Drawing.Size(75, 23);
             this.btnHelp.TabIndex = 12;
@@ -415,7 +416,7 @@
             this.btnShowScatter.BackColor = System.Drawing.SystemColors.ButtonHighlight;
             this.btnShowScatter.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
             this.btnShowScatter.ForeColor = System.Drawing.Color.Black;
-            this.btnShowScatter.Location = new System.Drawing.Point(12, 354);
+            this.btnShowScatter.Location = new System.Drawing.Point(12, 316);
             this.btnShowScatter.Name = "btnShowScatter";
             this.btnShowScatter.Size = new System.Drawing.Size(107, 23);
             this.btnShowScatter.TabIndex = 16;
@@ -523,12 +524,28 @@
             this.tbTotalDev.Size = new System.Drawing.Size(100, 39);
             this.tbTotalDev.TabIndex = 20;
             // 
+            // btn_ListSystems
+            // 
+            this.btn_ListSystems.BackColor = System.Drawing.SystemColors.ButtonHighlight;
+            this.btn_ListSystems.Font = new System.Drawing.Font("Microsoft Sans Serif", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.btn_ListSystems.ForeColor = System.Drawing.Color.Black;
+            this.btn_ListSystems.Location = new System.Drawing.Point(12, 355);
+            this.btn_ListSystems.Name = "btn_ListSystems";
+            this.btn_ListSystems.Size = new System.Drawing.Size(107, 23);
+            this.btn_ListSystems.TabIndex = 21;
+            this.btn_ListSystems.Text = "Show Systems";
+            this.toolTip1.SetToolTip(this.btn_ListSystems, "Scatter plot of apps or projects");
+            this.btn_ListSystems.UseVisualStyleBackColor = false;
+            this.btn_ListSystems.Visible = false;
+            this.btn_ListSystems.Click += new System.EventHandler(this.btn_ListSystems_Click);
+            // 
             // CompareHistories
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.SystemColors.Control;
             this.ClientSize = new System.Drawing.Size(961, 714);
+            this.Controls.Add(this.btn_ListSystems);
             this.Controls.Add(this.tbTotalDev);
             this.Controls.Add(this.lblWarnApps);
             this.Controls.Add(this.groupBox6);
@@ -607,5 +624,6 @@
         private System.Windows.Forms.Label lbAdvFilter;
         private System.Windows.Forms.ColumnHeader colDistinct;
         private System.Windows.Forms.TextBox tbTotalDev;
+        private System.Windows.Forms.Button btn_ListSystems;
     }
 }

@@ -38,6 +38,12 @@
             this.rbShowUnk = new System.Windows.Forms.RadioButton();
             this.rbShowHis = new System.Windows.Forms.RadioButton();
             this.rb_ShowAll = new System.Windows.Forms.RadioButton();
+            this.tv_Hardware = new System.Windows.Forms.TreeView();
+            this.tb_GPU = new System.Windows.Forms.TextBox();
+            this.btn_AddGPU = new System.Windows.Forms.Button();
+            this.btn_RenameGPU = new System.Windows.Forms.Button();
+            this.btn_DeleteGPU = new System.Windows.Forms.Button();
+            this.lbtn_SaveGPU = new System.Windows.Forms.Button();
             this.panel1.SuspendLayout();
             this.gb_Reveal.SuspendLayout();
             this.SuspendLayout();
@@ -57,14 +63,14 @@
             this.panel1.Controls.Add(this.tv_projapps);
             this.panel1.Location = new System.Drawing.Point(335, 23);
             this.panel1.Name = "panel1";
-            this.panel1.Size = new System.Drawing.Size(426, 400);
+            this.panel1.Size = new System.Drawing.Size(426, 487);
             this.panel1.TabIndex = 2;
             // 
             // tv_projapps
             // 
-            this.tv_projapps.Location = new System.Drawing.Point(33, 37);
+            this.tv_projapps.Location = new System.Drawing.Point(27, 50);
             this.tv_projapps.Name = "tv_projapps";
-            this.tv_projapps.Size = new System.Drawing.Size(363, 314);
+            this.tv_projapps.Size = new System.Drawing.Size(363, 413);
             this.tv_projapps.TabIndex = 0;
             // 
             // gb_Reveal
@@ -144,11 +150,71 @@
             this.rb_ShowAll.UseVisualStyleBackColor = true;
             this.rb_ShowAll.CheckedChanged += new System.EventHandler(this.rbShowAll_CheckedChanged);
             // 
+            // tv_Hardware
+            // 
+            this.tv_Hardware.Location = new System.Drawing.Point(793, 23);
+            this.tv_Hardware.Name = "tv_Hardware";
+            this.tv_Hardware.Size = new System.Drawing.Size(333, 308);
+            this.tv_Hardware.TabIndex = 3;
+            // 
+            // tb_GPU
+            // 
+            this.tb_GPU.Location = new System.Drawing.Point(1003, 346);
+            this.tb_GPU.Name = "tb_GPU";
+            this.tb_GPU.Size = new System.Drawing.Size(123, 20);
+            this.tb_GPU.TabIndex = 4;
+            // 
+            // btn_AddGPU
+            // 
+            this.btn_AddGPU.Location = new System.Drawing.Point(793, 351);
+            this.btn_AddGPU.Name = "btn_AddGPU";
+            this.btn_AddGPU.Size = new System.Drawing.Size(75, 23);
+            this.btn_AddGPU.TabIndex = 5;
+            this.btn_AddGPU.Text = "Add GPU";
+            this.btn_AddGPU.UseVisualStyleBackColor = true;
+            this.btn_AddGPU.Click += new System.EventHandler(this.btn_AddGPU_Click);
+            // 
+            // btn_RenameGPU
+            // 
+            this.btn_RenameGPU.Location = new System.Drawing.Point(793, 448);
+            this.btn_RenameGPU.Name = "btn_RenameGPU";
+            this.btn_RenameGPU.Size = new System.Drawing.Size(92, 23);
+            this.btn_RenameGPU.TabIndex = 6;
+            this.btn_RenameGPU.Text = "Rename GPU";
+            this.btn_RenameGPU.UseVisualStyleBackColor = true;
+            this.btn_RenameGPU.Click += new System.EventHandler(this.btn_RenameGPU_Click);
+            // 
+            // btn_DeleteGPU
+            // 
+            this.btn_DeleteGPU.Location = new System.Drawing.Point(793, 400);
+            this.btn_DeleteGPU.Name = "btn_DeleteGPU";
+            this.btn_DeleteGPU.Size = new System.Drawing.Size(75, 23);
+            this.btn_DeleteGPU.TabIndex = 7;
+            this.btn_DeleteGPU.Text = "Delete GPU";
+            this.btn_DeleteGPU.UseVisualStyleBackColor = true;
+            this.btn_DeleteGPU.Click += new System.EventHandler(this.btn_DeleteGPU_Click);
+            // 
+            // lbtn_SaveGPU
+            // 
+            this.lbtn_SaveGPU.Location = new System.Drawing.Point(1003, 448);
+            this.lbtn_SaveGPU.Name = "lbtn_SaveGPU";
+            this.lbtn_SaveGPU.Size = new System.Drawing.Size(75, 23);
+            this.lbtn_SaveGPU.TabIndex = 8;
+            this.lbtn_SaveGPU.Text = "Save";
+            this.lbtn_SaveGPU.UseVisualStyleBackColor = true;
+            this.lbtn_SaveGPU.Click += new System.EventHandler(this.btn_SaveHardware_Click);
+            // 
             // InfoForm
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(800, 450);
+            this.ClientSize = new System.Drawing.Size(1229, 568);
+            this.Controls.Add(this.lbtn_SaveGPU);
+            this.Controls.Add(this.btn_DeleteGPU);
+            this.Controls.Add(this.btn_RenameGPU);
+            this.Controls.Add(this.btn_AddGPU);
+            this.Controls.Add(this.tb_GPU);
+            this.Controls.Add(this.tv_Hardware);
             this.Controls.Add(this.gb_Reveal);
             this.Controls.Add(this.panel1);
             this.Controls.Add(this.label1);
@@ -175,5 +241,11 @@
         private System.Windows.Forms.RadioButton rb_ShowAll;
         private System.Windows.Forms.RadioButton rbExpandAll;
         private System.Windows.Forms.RadioButton rbShowStats;
+        private System.Windows.Forms.TreeView tv_Hardware;
+        private System.Windows.Forms.TextBox tb_GPU;
+        private System.Windows.Forms.Button btn_AddGPU;
+        private System.Windows.Forms.Button btn_RenameGPU;
+        private System.Windows.Forms.Button btn_DeleteGPU;
+        private System.Windows.Forms.Button lbtn_SaveGPU;
     }
 }

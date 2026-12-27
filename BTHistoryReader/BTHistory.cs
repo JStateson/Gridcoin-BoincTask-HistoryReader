@@ -2016,7 +2016,8 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
                 tb_Info.Text += "You must first open a history file\r\n";
                 return;
             }
-            InfoForm MyInfo = new InfoForm(this);
+            List<string> lDummy = new List<string>();
+            InfoForm MyInfo = new InfoForm(this, ref lDummy);
             MyInfo.ShowDialog();
             MyInfo.Dispose();
         }

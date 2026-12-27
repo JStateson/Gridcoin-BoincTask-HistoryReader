@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Drawing;
+using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Xml.Linq;
 
 namespace BTHistoryReader
 {
@@ -15,6 +17,11 @@ namespace BTHistoryReader
 
         public List<cKnownProjApps> KnownProjApps;
         public BTHistory btf;
+
+        private string strHardwareFile= "Hardware.xml";
+        private XDocument HardwareDoc;
+        private TreeNode HardwareRoot;
+
         public enum eShowType
         {
             eShowAllcol = 0,    // only one shown as collapsed (default)
@@ -27,10 +34,23 @@ namespace BTHistoryReader
 
         public static eShowType ShowType = eShowType.eShowAllcol;
 
-        public InfoForm(Form refForm)
+        public InfoForm(Form refForm, ref List<string> strSystems)
         {
             InitializeComponent();
-            btf = (BTHistory) refForm;
+            int n = strSystems.Count;
+            if(n > 0)
+            {
+                CompareHistories ch = (CompareHistories)refForm;
+                strHardwareFile = ch.strHardwareFile;
+                InitHardware();
+                foreach (string s in strSystems)
+                    AddHardwareSystem(s);
+                gb_Reveal.Enabled = false;
+                return;
+            }
+            InitHardware();
+            ShowHardwareTree();
+            btf = (BTHistory)refForm;
             KnownProjApps = btf.KnownProjApps;
             mainNode = new TreeNode();
             mainNode.Text = btf.CurrentSystem;
@@ -154,6 +174,184 @@ namespace BTHistoryReader
         private void rbExpandAll_CheckedChanged(object sender, EventArgs e)
         {
             RevealApps();
+        }
+
+        private void InitHardware()
+        {
+            if (File.Exists(strHardwareFile))
+                HardwareDoc = XDocument.Load(strHardwareFile);
+            else
+                HardwareDoc = new XDocument(
+                    new XElement("Hardware"));
+            MessageBox.Show(Directory.GetCurrentDirectory());
+            //tv_Hardware.Nodes.Clear();
+
+            HardwareRoot = tv_Hardware.Nodes.Add("BOINC Systems");
+            HardwareRoot.Expand();
+        }
+
+        private void ShowHardwareTree()
+        {
+            HardwareRoot.Nodes.Clear();
+
+            foreach (XElement sys in HardwareDoc.Root.Elements("System"))
+            {
+                string strSysName = (string)sys.Attribute("Name");
+
+                TreeNode node = HardwareRoot.Nodes.Add(
+                    strSysName, strSysName);
+
+                node.Tag = sys;
+
+                int i = 0;
+
+                foreach (XElement gpu in sys.Elements("GPU"))
+                {
+                    TreeNode g = node.Nodes.Add(
+                        $"GPU {i++}: {gpu.Value}");
+
+                    g.Tag = gpu;
+                }
+            }
+        }
+
+        private void AddHardwareSystem(string strSysName)
+        {
+            // Do not add the system twice
+            if (HardwareRoot.Nodes.ContainsKey(strSysName))
+                return;
+
+            TreeNode node = HardwareRoot.Nodes.Add(
+                strSysName, strSysName);
+
+            // Look for the system in the XML file
+            XElement sys = HardwareDoc.Root
+                .Elements("System")
+                .FirstOrDefault(x =>
+                    (string)x.Attribute("Name") == strSysName);
+
+            if (sys == null)
+            {
+                sys = new XElement("System",
+                    new XAttribute("Name", strSysName));
+
+                HardwareDoc.Root.Add(sys);
+            }
+
+            node.Tag = sys;
+
+            int i = 0;
+
+            foreach (XElement gpu in sys.Elements("GPU"))
+            {
+                TreeNode g = node.Nodes.Add(
+                    $"GPU {i++}: {gpu.Value}");
+
+                g.Tag = gpu;
+            }
+
+            HardwareRoot.Expand();
+        }
+
+        private TreeNode GetSelectedSystem()
+        {
+            TreeNode node = tv_Hardware.SelectedNode;
+
+            if (node == null || node == HardwareRoot)
+                return null;
+
+            if (node.Parent == HardwareRoot)
+                return node;
+
+            return node.Parent;
+        }
+
+        private void btn_AddGPU_Click(object sender, EventArgs e)
+        {
+            TreeNode sys = GetSelectedSystem();
+
+            string strGPU = tb_GPU.Text.Trim();
+
+            if (sys == null || strGPU.Length == 0)
+                return;
+
+            XElement gpu = new XElement("GPU", strGPU);
+
+            ((XElement)sys.Tag).Add(gpu);
+
+            TreeNode node = sys.Nodes.Add(
+                $"GPU {sys.Nodes.Count}: {strGPU}");
+
+            node.Tag = gpu;
+
+            sys.Expand();
+            tv_Hardware.SelectedNode = node;
+
+            tb_GPU.Clear();
+        }
+
+        private void btn_DeleteGPU_Click(object sender, EventArgs e)
+        {
+            TreeNode node = tv_Hardware.SelectedNode;
+
+            if (node == null)
+                return;
+
+            if (!(node.Tag is XElement gpu))
+                return;
+
+            if (gpu.Name != "GPU")
+                return;
+
+            TreeNode sys = node.Parent;
+
+            gpu.Remove();
+            node.Remove();
+
+            RenumberGPUs(sys);
+        }
+
+        private void RenumberGPUs(TreeNode sys)
+        {
+            int i = 0;
+
+            foreach (TreeNode node in sys.Nodes)
+            {
+                if (node.Tag is XElement gpu &&
+                    gpu.Name == "GPU")
+                {
+                    node.Text = $"GPU {i++}: {gpu.Value}";
+                }
+            }
+        }
+
+        private void btn_RenameGPU_Click(object sender, EventArgs e)
+        {
+            TreeNode node = tv_Hardware.SelectedNode;
+
+            if (node == null)
+                return;
+
+            if (!(node.Tag is XElement gpu))
+                return;
+
+            if (gpu.Name != "GPU")
+                return;
+
+            string strGPU = tb_GPU.Text.Trim();
+
+            if (strGPU.Length == 0)
+                return;
+
+            gpu.Value = strGPU;
+
+            RenumberGPUs(node.Parent);
+        }
+
+        private void btn_SaveHardware_Click(
+    object sender, EventArgs e)
+        {
+            HardwareDoc.Save(strHardwareFile);
         }
     }
 }

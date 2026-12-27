@@ -1,21 +1,24 @@
 ﻿//#define FormProjectNames
 
+using Notepad;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
+using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Linq;
+using System.Management.Instrumentation;
+using System.Runtime.InteropServices;
+using System.Security.Authentication.ExtendedProtection;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Runtime.InteropServices;
-using System.Diagnostics;
-using Notepad;
-using System.IO;
-using System.Text.RegularExpressions;
-using System.Management.Instrumentation;
-using System.Security.Authentication.ExtendedProtection;
+using System.Xml.Linq;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
+using TextBox = System.Windows.Forms.TextBox;
 
 
 
@@ -34,6 +37,7 @@ namespace BTHistoryReader
         public List<int> SystemsComparedCount;
         private string strAverageAll = "Average All";
         public List<bool> bItemsToColor = new List<bool>(); // use color to show which apps have values
+        public string strHardwareFile = "Hardware.xml";
         private List<cSeriesData> MySeriesData;
 
         public class cAppWork
@@ -137,6 +141,7 @@ namespace BTHistoryReader
                 string strout = "Contribution each system\r\n";
                 CalcStatistics();
                 SortProjData();
+
                 int i;
                 for(i = 0; i < ProjData.Count; i++)
                 {
@@ -148,7 +153,7 @@ namespace BTHistoryReader
                 for(i = 0; i < AppData.Count; i++)
                 {
                     cAppWork caw = AppData[SortIndex[i]];
-                    strout += caw.strSysName.PadLeft(12) + "\t" + caw.iJobCount.ToString() + "\t" + caw.Pct.ToString("0.00").PadLeft(5) + ":\t" + caw.strAppName + "%\r\n";
+                    strout += caw.strSysName.PadLeft(12) + "\t" + caw.iJobCount.ToString() + "\t" + caw.Pct.ToString("0.00").PadLeft(5) + "%:\t" + caw.strAppName + "\r\n";
                 }
                 return strout;
             }
@@ -158,6 +163,28 @@ namespace BTHistoryReader
         private ListViewItem editItem;
         private bool cancelEdit = false;
         private string TotalJobFlow = "";
+
+        private List<string> GetHardwareList()
+        {
+            List<string> result = new List<string>();
+
+            if (!File.Exists(strHardwareFile))
+                return result;
+
+            XDocument doc = XDocument.Load(strHardwareFile);
+
+            foreach (XElement sys in doc.Root.Elements("System"))
+            {
+                string strSysName = (string)sys.Attribute("Name");
+
+                string strGPUs = string.Join(", ",
+                    sys.Elements("GPU").Select(g => g.Value));
+
+                result.Add($"{strSysName.PadLeft(12)}: {strGPUs}");
+            }
+
+            return result;
+        }
 
         public class cKPAapps
         {
@@ -683,7 +710,11 @@ namespace BTHistoryReader
             sTemp += "STD: " + dStd.ToString("#,##0.00").PadLeft(12) + "\r\n";
             sTemp += "\r\nMultiply below totals by average credit per work unit\r\nto get your average daily credit";
             TBoxStats.Text = strSPAstats + "\r\n" + sTemp + "\r\n" + TotalJobFlow;
-            TBoxStats.AppendText(MyProjectData.GetResults());
+            TBoxStats.AppendText(MyProjectData.GetResults() + Environment.NewLine);
+            foreach (string strLine in GetHardwareList())
+            {
+                TBoxStats.AppendText(strLine + Environment.NewLine);
+            }
             toolTip1.SetToolTip(BtnCmpSave, strSystems);
         }
 
@@ -724,6 +755,7 @@ namespace BTHistoryReader
         {
             string strApp;
             btnShowScatter.Visible = LBoxApps.Items.Count > 0;
+            btn_ListSystems.Visible = btnShowScatter.Visible;
             LViewConc.Enabled = LBoxApps.SelectedIndices.Count == 1;        // needed as apply deos not work in multiselect
             strApp = (LBoxApps.SelectedIndices.Count == 1) ? "" : "all";
             UpdateAppInfo(strApp);
@@ -1141,6 +1173,14 @@ namespace BTHistoryReader
                 bool bSelected = LBoxApps.GetSelected(i);
                 LBoxApps.SetSelected(i, !bSelected);
             }
+        }
+
+
+        private void btn_ListSystems_Click(object sender, EventArgs e)
+        {
+            InfoForm MyInfo = new InfoForm(this, ref Systems);
+            MyInfo.ShowDialog();
+            MyInfo.Dispose();
         }
     }
 }
