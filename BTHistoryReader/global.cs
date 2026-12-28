@@ -44,6 +44,7 @@ namespace BTHistoryReader
         public long time_t_Diff_C_S;
         public string strUse;
         public int iDeviceUsed; //if -1 then CPU or not known  0..n-1 is GPU device number or 0 
+        public bool bWas64; // if true then the device was named 64 ie: unknown
         public int iSaveDeviceUsed; // want to be able to return to the gpu res-assignement
         public bool bDeviceUnk; // was not identified as gpu0 or whatever.  might be device 0 or might have not executed long enough to be identified
         public int idGPUCPUy; // 2025 0 for cpu, 1 for NVIDIA 2 for AMD 3 for INTEL y

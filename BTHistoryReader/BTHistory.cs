@@ -1309,7 +1309,7 @@ namespace BTHistoryReader
             for (int k1 = i; k1 <= j; k1++)
             {
                 k = SortToInfo[k1];
-                if (!ThisProjectInfo[k].bState)
+                if (!ThisProjectInfo[k].bState || ThisProjectInfo[k].dElapsedTime == 0)
                 {
                     continue;
                 }
@@ -1338,7 +1338,7 @@ namespace BTHistoryReader
             for (int k1 = i; k1 <= j; k1++)
             {
                 k = SortToInfo[k1];
-                if (!ThisProjectInfo[k].bState) continue;
+                if (!ThisProjectInfo[k].bState || ThisProjectInfo[k].dElapsedTime == 0) continue;
                 d = ThisProjectInfo[k].dElapsedTime / NumCurrent;
                 if (d == 0.0)
                 {
@@ -1487,9 +1487,10 @@ namespace BTHistoryReader
         private (List<double>, List<int>) GetOneStatList(int iDev, int iStart, int iStop, ref int nOriginal)
         {
             List<double> data = new List<double>();
-            int n = 0, nU = 0;
+            int n = 0;
             StdU = 0.0;
             AvgU = 0.0;
+            nU = 0;
             double t = GetOutlierFilter(iDev);
             int NumCurrent = 1;
             if (cbUseWUs.Checked) NumCurrent = Convert.ToInt32(nudConCurrent.Value);
@@ -1497,6 +1498,7 @@ namespace BTHistoryReader
             {
                 int k = SortToInfo[k1];
                 double d = ThisProjectInfo[k].dElapsedTime / NumCurrent;
+                if (d == 0 || !ThisProjectInfo[k].bState) continue;
                 d /= 60.0;
                 if (ThisProjectInfo[k].bDeviceUnk)
                 {
@@ -1514,13 +1516,14 @@ namespace BTHistoryReader
                 data.Add(d);
                 n++;
             }
+            AvgU /= nU;
             if (n == 0)
             {
                 return (null,null); // strResult + " has no valid data\r\n"; do not show anything
             }
             nOriginal = data.Count;
             if (t == 0) return (data,null);
-            AvgU /= nU;
+
             return RemoveOutliersWithIndexes(ref data, t);
         }
 
@@ -1680,9 +1683,9 @@ namespace BTHistoryReader
             int nRemoved = 0;
             string strResults = "There are " + nDevices.ToString() + (CurrentApp.bHasGPU ? " GPUs" : " CPUs") + ", units are minutes\r\n";
             strResults += "Dev# WU count  Avg and Std of avg\r\n";
-            nU = 0;
-            StdU = 0.0;
-            AvgU = 0.0;
+            //nU = 0;
+            //StdU = 0.0;
+            //AvgU = 0.0;
             tbTemp = "";
             lNAS.Clear();
             int[] dc = {0,0,0};
@@ -1768,6 +1771,7 @@ namespace BTHistoryReader
             int iLastDevice = 0; // use this if the device id is unkno
                                  // get start, stop and number of devices
             List<cSortedData> DataSorted = new List<cSortedData>();
+            int TotalbState = 0; // bad data count
             sPerf = "";
             MaxDeviceCount = -1;
             GpuReassignment.clear();
@@ -1795,27 +1799,94 @@ namespace BTHistoryReader
                 CurrentApp.nDevices = 1;
                 return true;
             }
-            if(!CurrentApp.bHasDevices || CurrentApp.bHasGPU) // have a GPU but only one so backfix the 64
+            if (!CurrentApp.bHasDevices || CurrentApp.bHasGPU) // have a GPU but only one so backfix the 64
             {
+                int[] GPUCount = new int[64];
+                int[] GPUAllocation = new int[64];
+
+                int TotalKnown = 0;
+                int TotalUnknown = 0;
+
+                // First pass: restore original assignments and count WUs
                 for (int k1 = i; k1 <= j; k1++)
                 {
                     k = SortToInfo[k1];
-                    n = ThisProjectInfo[k].iDeviceUsed;
-                    if (n == 64 && cbAssignGPU.Checked)  
+                    if (!ThisProjectInfo[k].bState || ThisProjectInfo[k].dElapsedTime == 0)
                     {
-                        ThisProjectInfo[k].iDeviceUsed = 0; // jys 2026 unknown was 0
+                        TotalbState++;
+                        continue;
+                    }
+                    if (ThisProjectInfo[k].bWas64)
+                    {
+                        ThisProjectInfo[k].bWas64 = false;
+                        ThisProjectInfo[k].iDeviceUsed = 64;
+                        ThisProjectInfo[k].bDeviceUnk = true;
+                    }
+
+                    n = ThisProjectInfo[k].iDeviceUsed;
+
+                    if (n == 64)
+                    {
+                        TotalUnknown++;
+                    }
+                    else if (n >= 0 && n < 64)
+                    {
+                        GPUCount[n]++;
+                        TotalKnown++;
+                    }
+                }
+
+                if (cbAssignGPU.Checked && TotalKnown > 0)
+                {
+                    int CumulativeKnown = 0;
+                    int TotalAllocated = 0;
+
+                    for (int d = 0; d < 64; d++)
+                    {
+                        CumulativeKnown += GPUCount[d];
+
+                        int Target = (int)Math.Round(
+                            (double)CumulativeKnown * TotalUnknown / TotalKnown);
+
+                        GPUAllocation[d] = Target - TotalAllocated;
+                        TotalAllocated = Target;
+                    }
+
+                    // Second pass: assign unknown work units
+                    int dGPU = 0;
+
+                    for (int k1 = i; k1 <= j; k1++)
+                    {
+                        k = SortToInfo[k1];
+                        if (!ThisProjectInfo[k].bState || ThisProjectInfo[k].dElapsedTime == 0) continue;
+
+                        if (ThisProjectInfo[k].iDeviceUsed != 64)
+                            continue;
+
+                        // Find a GPU with remaining allocation
+                        while (dGPU < 64 && GPUAllocation[dGPU] == 0)
+                            dGPU++;
+
+                        if (dGPU == 64)
+                            break;
+
+                        ThisProjectInfo[k].iDeviceUsed = dGPU;
+                        ThisProjectInfo[k].bWas64 = true;
                         ThisProjectInfo[k].bDeviceUnk = false;
                         CurrentApp.nDevices = Math.Max(1, CurrentApp.nDevices);
                         CurrentApp.GpuReassignment.NumGPUs = 1; // ???? 
                         MaxDeviceCount = 0;
+                        GPUAllocation[dGPU]--;
                     }
                 }
+
             }
             // want to count the number of assigned or excluded GPUs
             for (int k1 = i; k1 <= j; k1++)
             {
                 
                 k = SortToInfo[k1];
+                if (!ThisProjectInfo[k].bState || ThisProjectInfo[k].dElapsedTime == 0)continue;
                 n = ThisProjectInfo[k].iDeviceUsed;
                 if(n ==  64)  // either unknown or is really gpu 0 for single gpu systems
                 {
@@ -1832,14 +1903,14 @@ namespace BTHistoryReader
                     }
                 }
                 iLastDevice = n;
-                if (!ThisProjectInfo[k].bState)
+                if (!ThisProjectInfo[k].bState || ThisProjectInfo[k].dElapsedTime == 0)
                 {
                     GpuReassignment.AddBadGpu(n);
                     continue;
                 }
 
                 cSortedData csd = new cSortedData();
-                csd.bGood = ThisProjectInfo[k].bState;
+                csd.bGood = ThisProjectInfo[k].bState && ThisProjectInfo[k].dElapsedTime > 0; // they are all good as we are excluding bad data
                 csd.dElapsedTime = ThisProjectInfo[k].dElapsedTime;
                 csd.time_t_Completed = ThisProjectInfo[k].time_t_Completed;
                 DataSorted.Add(csd);
@@ -1864,7 +1935,7 @@ namespace BTHistoryReader
                 CompletionTimes = perf.GetConcurrencyHistogram(initialBinWidth, ref AvgGap, ref StdGap, ref binDates);
                 sPerf = $"Total work units: {pd.TotalWorkUnits:N0}\r\n" +
            $"Good work units: {pd.GoodWorkUnits:N0}\r\n" +
-           $"Bad work units: {pd.BadWorkUnits:N0}\r\n" +
+           $"Bad work units: {TotalbState:N0}\r\n" +
            $"Accepted work units: {pd.AcceptedWorkUnits:N0}\r\n" +
            $"Interruptions: {pd.Interruptions:N0}\r\n" +
            $"Active hours: {pd.ActiveHours:F2}\r\n" +
@@ -1982,7 +2053,7 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
         private void AddUnknownStats()
         {
             if (nU == 0) return; // no unknown GPUs
-            if(CurrentApp.iAssignedGPUs > 0) // no need to show number of unknowns as that was displayed in statistics earlier
+            if(CurrentApp.iAssignedGPUs > 0 && false) // no need to show number of unknowns as that was displayed in statistics earlier
                 tb_Results.Text += "Number Unknown GPUs:" + CurrentApp.iAssignedGPUs.ToString() + "\r\n";
             tb_Results.Text += "Work Units Attempted: " + (CurrentApp.LineLoc.Count-CurrentApp.SkipToStart).ToString() + "\r\n";
             tb_Results.Text += "Work Units Completed: " + lb_SelWorkUnits.Items.Count.ToString() + "\r\n";
@@ -2433,7 +2504,7 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
             for (n = i; n <= j; n++)
             {
                 int k = iSortIndex[n];
-                if (!ThisProjectInfo[k].bState) continue;
+                if (!ThisProjectInfo[k].bState || ThisProjectInfo[k].dElapsedTime == 0) continue;
                 if (bJust1GPU)
                 {
                     if (ThisProjectInfo[k].iDeviceUsed != iRequestedGPU) continue;
@@ -2507,7 +2578,7 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
             for (n = i; n <= j; n++)
             {
                 k = iSortIndex[n];
-                if (!ThisProjectInfo[k].bState) continue;
+                if (!ThisProjectInfo[k].bState || ThisProjectInfo[k].dElapsedTime == 0) continue;
                 if (bJust1GPU)
                 {
                     if (ThisProjectInfo[k].iDeviceUsed != iRequestedGPU) continue;
@@ -2588,7 +2659,7 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
             for (n = i; n <= j; n++)
             {
                 int k = iSortIndex[n];
-                if (!ThisProjectInfo[k].bState) continue;
+                if (!ThisProjectInfo[k].bState || ThisProjectInfo[k].dElapsedTime == 0) continue;
                 ElapsedTime.Add(ThisProjectInfo[k].dElapsedTime);
                 CompletionTime.Add(ThisProjectInfo[k].time_t_Completed);
             }
@@ -2824,7 +2895,7 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
                     iGpu = pi.iDeviceUsed;
                     //sa = MySeriesData[iGpu];    // true only if all GPUs are in table else not true
                     sa = MySeriesData[GPUtoSeries[iGpu]];
-
+                    sa.iGpuDevice.Add(pi.iDeviceUsed);
                     dMinutes = pi.dElapsedTime / (nCon * 60.0);
                     sa.dValues.Add(dMinutes);
                     sa.dAvgs += dMinutes;
@@ -3046,7 +3117,9 @@ yoyo@home
             long tStart = ThisProjectInfo[SortToInfo[iStart]].time_t_Started;
             double dOffset = 0.0;
             if (FormSeriesFromGPUs(tStart, tEnd, ref dOffset))
+            {
                 ShowGPUScatter(GetAdvFilter(), dOffset);
+            }
         }
 
         private void SaveLast()

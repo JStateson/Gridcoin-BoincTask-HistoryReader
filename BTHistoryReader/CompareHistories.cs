@@ -113,7 +113,7 @@ namespace BTHistoryReader
                 int i = 0;
                 foreach(cProjData cpd in ProjData)
                 {
-                    if(cpd  .strSysName == strSysName)
+                    if(cpd.strSysName == strSysName)
                         return i;
                     i++;
                 }
@@ -1084,7 +1084,7 @@ namespace BTHistoryReader
                     sa.iGpuDevice = new List<int>();
                     sa.iGpuType = new List<int>();
                     sa.ShowType = eShowType.DoingSystems;
-                    //sa.nConcurrent = Convert.ToInt32(itm.SubItems[0].Text); // jys 12/28/2026 todo to do. is found from the history file
+                    sa.nConcurrent = Convert.ToInt32(itm.SubItems[0].Text);
                     sa.bIsValid = new List<bool>();
                     if (GetSysProjData(ref sa))
                     {
