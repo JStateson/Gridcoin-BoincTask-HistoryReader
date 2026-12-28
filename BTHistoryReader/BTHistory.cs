@@ -794,7 +794,8 @@ namespace BTHistoryReader
                 //AppName.nEntriesThisComputer[nThisPC]++; 
                 iGrp = AppName.DataName.NameInsert(OneSplitLine.Name, OneSplitLine.Project);
                 //int iN = AppName.AddUse(OneSplitLine.use);  // code below does this
-                AppName.nUsesGPU = OneSplitLine.SetGPUCPU();  // -1:cpu else 0..deviceN              
+                AppName.nUsesGPU = OneSplitLine.SetGPUCPU();  // -1:cpu else 0..deviceN
+                AppName.NumConcurrent.Add(OneSplitLine.NumConcurrentTasks);
                 AppName.nEntriesThisComputer[nThisPC] = 1;// 2025 Math.Max(AppName.nEntriesThisComputer[nThisPC], OneSplitLine.iDeviceUsed + 1);
                 AppName.AddETinfo(OneSplitLine.dElapsedTimeCpu, iGrp, OneSplitLine.iDeviceUsed, OneSplitLine.idGPUCPUx, OneSplitLine.CompletedTime);
                 // the above iGrp needs to go into ThisProjectInfo which unfortunately does not exist here
@@ -1068,7 +1069,7 @@ namespace BTHistoryReader
                 }
 
                 ThisProjectInfo[j].SetGPUCPU(LinesHistory[i]);
-                
+
                 iWTF = LinesHistory[i].IndexOf("device ");
                 if (iWTF > 0)
                 {
@@ -1131,6 +1132,9 @@ namespace BTHistoryReader
                 ThisProjectInfo[j].dElapsedCPU = Convert.ToDouble(strSymbols[(int)eHindex.ElapsedTimeGpu].ToString());
                 ThisProjectInfo[j].dElapsedTime = nElapsedTime;
                 bState = strSymbols[(int)eHindex.ExitStatus].ToString() == "0";
+                string s1 = strSymbols[(int)eHindex.Use];
+                ThisProjectInfo[j].NumConcurrentTasks = GetConcurrentTasks(s1); // 12/28/2026 all needs to be rewritten!!! to do todo
+
                 // problem:  bitcoin utopia has 0 cpu time but we want to show it
                 // if there is gpu time then set cpu time to 1 second
                 if (nElapsedTime == 0) bState = false;  // possibly incomplete written out data has 0 but state still good?
@@ -1156,7 +1160,7 @@ namespace BTHistoryReader
                 string D = " D";                
                 //D = " " + "DNAI".Substring(ThisProjectInfo[j].idGPUCPUy, 1);
                 // above not needed here as there are different apps for nvidia amd or intel
-                ThisProjectInfo[j].strOutput = sTemp + D + ThisProjectInfo[j].iDeviceUsed.ToString();               // eventually put into our text box to allow selections
+                ThisProjectInfo[j].strOutput = sTemp + D + ThisProjectInfo[j].iDeviceUsed.ToString() +"-"+ ThisProjectInfo[j].NumConcurrentTasks.ToString();               // eventually put into our text box to allow selections
                 ThisProjectInfo[j].strName = strSymbols[(int)eHindex.Name];
                 if (cbUseAdvFilter.Checked)
                 {
@@ -1182,8 +1186,28 @@ namespace BTHistoryReader
             {
                 tb_Info.Text += "Seems " + (MyAdvFilter.NumExcluded).ToString() + " items were excluded by the advanced filter\r\n";
             }
-            return j;        }
+            return j;
+        }
 
+        private int GetConcurrentTasks(string strLine)
+        {
+            int i = strLine.IndexOf("CPU +");
+
+            if (i == -1)
+                return 1;
+
+            string sTemp = strLine.Substring(i + 5).TrimStart();
+
+            int j = sTemp.IndexOf(' ');
+
+            if (j >= 0)
+                sTemp = sTemp.Substring(0, j);
+
+            if (double.TryParse(sTemp, out double dValue) && dValue > 0)
+                return (int)Math.Round(1.0 / dValue);
+
+            return 1;
+        }
 
         // calculates amount of credit the system can do
         // 10/14/2021 elapsed time can be bigger than seconds per workunit iff concurrent tasks
@@ -2021,7 +2045,6 @@ $"Error percentage: {pd.ErrorPercentage:F2}%\r\n";
             MyInfo.ShowDialog();
             MyInfo.Dispose();
         }
-
 
         private void GetWelfordGap()
         {

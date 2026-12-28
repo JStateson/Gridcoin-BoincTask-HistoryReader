@@ -47,6 +47,7 @@ namespace BTHistoryReader
         public int iSaveDeviceUsed; // want to be able to return to the gpu res-assignement
         public bool bDeviceUnk; // was not identified as gpu0 or whatever.  might be device 0 or might have not executed long enough to be identified
         public int idGPUCPUy; // 2025 0 for cpu, 1 for NVIDIA 2 for AMD 3 for INTEL y
+        public int NumConcurrentTasks;
         public string strReceived;
         public string strVMem;
         public string strMem;
@@ -598,6 +599,7 @@ namespace BTHistoryReader
             return time.ToString(@"hh\:mm\:ss");
         }
         public int RtnCod;
+        public int NumConcurrentTasks = 0;
         public string strConversionError = "";
         public int StoreLineOfHistory(string OneHistoryLine, int ExpectedLengthLine)
         {
@@ -668,6 +670,7 @@ namespace BTHistoryReader
                 strCompletedTime = "";
             }
             use = SplitHistoryLine[(int)eHindex.Use];
+            NumConcurrentTasks = GetConcurrentTasks(use);
             // not useing the following
             //Received = Convert.ToDouble(SplitHistoryLine[(int)eHindex.Received]);
             //vMem = Convert.ToDouble(SplitHistoryLine[(int)eHindex.VMem]);
@@ -678,7 +681,28 @@ namespace BTHistoryReader
             RtnCod |= (CompletedTime == 0) ? (int)eHistoryError.NoCompletionTime : 0;
             return RtnCod;
         }
-        
+
+        private int GetConcurrentTasks(string strLine)
+        {
+            int i = strLine.IndexOf("CPU +");
+
+            if (i == -1)
+                return 1;
+
+            string sTemp = strLine.Substring(i + 5).TrimStart();
+
+            int j = sTemp.IndexOf(' ');
+
+            if (j >= 0)
+                sTemp = sTemp.Substring(0, j);
+
+            if (double.TryParse(sTemp, out double dValue) && dValue > 0)
+                return (int)Math.Round(1.0 / dValue);
+
+            return 1;
+        }
+
+
         public int SetGPUCPU()
         {
             int i = 0;
@@ -757,7 +781,8 @@ namespace BTHistoryReader
         public List<int> DataSetGroup;
         public List<bool> bIsValid;
         public List<int> DeviceID;  // can be used in plot all datasets to show GPU
-        public List<int> DeviceType; // 0 for cpu, 1 for NVIDIA, 2 for AMD, 3 for INTEL 
+        public List<int> DeviceType; // 0 for cpu, 1 for NVIDIA, 2 for AMD, 3 for INTEL
+        public List<int> NumConcurrent;
         public List<double> ct; // completion time
         public int NumberBadWorkUnits;
         public double AvgRunTime;
@@ -916,6 +941,7 @@ namespace BTHistoryReader
             DataSetGroup = new List<int>();
             DeviceID = new List<int>();
             DeviceType = new List<int>();
+            NumConcurrent = new List<int>();
             bIsValid = new List<bool>();
             bIsUnknown = bIsUnk;
             //bUseThisAppInStatsListBox = true;   // unless specified otherwise in listbox
